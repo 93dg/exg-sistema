@@ -5296,12 +5296,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.83" defer></script>
-<script src="costes/norm.js?v=V14.83" defer></script>
-<script src="ajustes/calc.js?v=V14.83" defer></script>
-<script src="tiempo/tiempo.js?v=V14.83" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.84" defer></script>
+<script src="costes/norm.js?v=V14.84" defer></script>
+<script src="ajustes/calc.js?v=V14.84" defer></script>
+<script src="tiempo/tiempo.js?v=V14.84" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.83</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.84</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5450,7 +5450,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.83</div>
+        <div class="sub" id="version-badge">V14.84</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -25328,6 +25328,7 @@ function generarPDFDocumento(accion, modoForzado, portadaForzada){
     price: Number(tr.querySelector('.ie-price').value)||0,
     apart: tr.dataset.apart || '',
   }));
+  ordenarItemsPdf(items0);   // V14.84: de la fecha más antigua a la más reciente
   const items = aplicarModoPdfAItems(items0, modoPdf, base);
   const payment = MAY(document.getElementById('ni-payment').value);
   const iban = document.getElementById('ni-iban').value;
@@ -25632,6 +25633,7 @@ function togglePreview(){
     price: Number(tr.querySelector('.ie-price').value)||0,
     total: (Number(tr.querySelector('.ie-qty').value)||0) * (Number(tr.querySelector('.ie-price').value)||0),
   }));
+  ordenarItemsPdf(items0);   // V14.84: de la fecha más antigua a la más reciente
   const items = aplicarModoPdfAItems(items0, modoPdf, base);
   const payment = MAY(document.getElementById('ni-payment').value);
   const iban = document.getElementById('ni-iban').value;
@@ -32148,6 +32150,13 @@ async function cambiarModoPdfDesdeEditor(valor){
 }
 // Aplica el modo elegido a las líneas del PDF/vista previa. Simplificado = UNA línea fija, cantidad 1,
 // con el total (base) del documento. Sin fechas = quita solo la fecha de cada concepto.
+// V14.84 (Daniel 01/12: «lo normal es que los primeros que aparezcan sean los más antiguos»): en el PDF y en la vista previa de impresión
+// las líneas van de la fecha más antigua a la más reciente; las que no tienen fecha, al final. En el editor siguen las nuevas arriba.
+function ordenarItemsPdf(items){
+  items.forEach((it, i) => { it._i = i; });
+  items.sort((a, b) => (a.fecha ? 0 : 1) - (b.fecha ? 0 : 1) || String(a.fecha || '').localeCompare(String(b.fecha || '')) || a._i - b._i);
+  return items;
+}
 function aplicarModoPdfAItems(items, modo, base){
   if(modo==='sin_fechas') return items.map(it=>({...it, fecha:''}));
   if(modo==='simplificado'){
