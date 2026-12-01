@@ -5296,12 +5296,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.80" defer></script>
-<script src="costes/norm.js?v=V14.80" defer></script>
-<script src="ajustes/calc.js?v=V14.80" defer></script>
-<script src="tiempo/tiempo.js?v=V14.80" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.81" defer></script>
+<script src="costes/norm.js?v=V14.81" defer></script>
+<script src="ajustes/calc.js?v=V14.81" defer></script>
+<script src="tiempo/tiempo.js?v=V14.81" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.80</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.81</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5450,7 +5450,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.80</div>
+        <div class="sub" id="version-badge">V14.81</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -24729,14 +24729,14 @@ function duplicarLinea(id){
   const tr = document.getElementById(id);
   if(!tr) return;
   const v = sel => tr.querySelector(sel)?.value;
-  addItemRow(Number(v('.ie-qty')) || 0, v('.ie-concept') || '', v('.ie-price') ?? '', tr.dataset.maq || undefined, v('.ie-unidad') || undefined, v('.ie-linea-fecha') || undefined, true, null, null, null, v('.ie-op') || null);
+  addItemRow(Number(v('.ie-qty')) || 0, v('.ie-concept') || '', v('.ie-price') ?? '', tr.dataset.maq || undefined, v('.ie-unidad') || undefined, v('.ie-linea-fecha') || undefined, true, null, null, null, v('.ie-op') || null, null, tr.dataset.apart || null);
   const tbody = document.getElementById('ie-items-body');
   const nueva = tbody && tbody.lastElementChild;
   if(nueva && nueva !== tr) tr.after(nueva);
   recalcTotals();
   if(nueva){ actualizarResumenLinea(nueva.id); nueva.scrollIntoView({block:'nearest', behavior:'smooth'}); }
 }
-function addItemRow(qty, concept, price, machine, unidad, fecha, esNueva, origenEntradaId, origenEntradaIds, horasInternas, operario, reparto){
+function addItemRow(qty, concept, price, machine, unidad, fecha, esNueva, origenEntradaId, origenEntradaIds, horasInternas, operario, reparto, apartado){
   const id = 'item'+(itemSeq++);
   const tbody = document.getElementById('ie-items-body');
   const tr = document.createElement('tr');
@@ -24744,6 +24744,7 @@ function addItemRow(qty, concept, price, machine, unidad, fecha, esNueva, origen
   if(machine) tr.dataset.maq = machine;   // V13.30: la máquina de la línea se conserva al guardar (antes se perdía)
   if(horasInternas && typeof horasInternas === 'object') tr.dataset.hi = JSON.stringify(horasInternas);   // V12.43: horas internas de los viajes (no se ven ni se cobran; las usa Rentabilidad)
   if(Array.isArray(reparto) && reparto.length > 1) tr.dataset.rep = JSON.stringify(reparto);   // V13.56: reparto interno de horas entre personas (mismo trabajo, una sola línea para el cliente)
+  if(apartado) tr.dataset.apart = apartado;   // V14.81: apartado de la línea (p. ej. «1 · TODOS LOS SOCIOS»); el PDF agrupa por apartado con su subtotal
   if(esNueva) tr.classList.add('linea-nueva');
   const comboId = 'combo-'+id;
   tr.innerHTML = `
@@ -24754,7 +24755,7 @@ function addItemRow(qty, concept, price, machine, unidad, fecha, esNueva, origen
       <div class="ie-linea-col ie-linea-col-sm"><div class="ie-field-label">UD</div><select class="search-box ie-unidad" style="width:100%;padding:4px;" onchange="ieOpVer(this.closest('tr'))">${UNIDADES.map(u=>`<option value="${u}" ${unidad===u?'selected':''}>${u}</option>`).join('')}</select></div>
       <div class="ie-linea-col ie-linea-col-sm ie-op-col" style="display:none;"><div class="ie-field-label">QUIÉN</div><select class="search-box ie-op" style="width:100%;padding:4px;" onchange="const r=this.closest('tr'); delete r.dataset.rep; actualizarResumenLinea(r.id)"><option value="">—</option>${IE_OPERARIOS.map(o => `<option value="${o}" ${operario === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
     </div></td>
-    <td class="ie-fila-con"><div class="ie-field-label ie-con-lab">CONCEPTO<button type="button" class="ie-con-exp" aria-label="Ampliar el concepto" title="Ampliar" onclick="conceptoAmpliar(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div><div style="position:relative;"><textarea rows="1" class="ie-concept" name="concepto-${id}" autocomplete="new-password" placeholder="Ej. M³ de excavación en terreno de consistencia media"
+    <td class="ie-fila-con"><div class="ie-apart-fila" style="display:none;"><div class="ie-field-label">APARTADO</div><input class="search-box ie-apart" list="ie-apart-lista" style="width:100%;padding:4px;" value="${escHtml(apartado || '')}" oninput="const r=this.closest('tr'); const v=this.value.trim().toUpperCase(); if(v) r.dataset.apart=v; else delete r.dataset.apart;" onchange="this.value=this.value.trim().toUpperCase(); ieApartVer();"></div><div class="ie-field-label ie-con-lab">CONCEPTO<button type="button" class="ie-con-exp" aria-label="Ampliar el concepto" title="Ampliar" onclick="conceptoAmpliar(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div><div style="position:relative;"><textarea rows="1" class="ie-concept" name="concepto-${id}" autocomplete="new-password" placeholder="Ej. M³ de excavación en terreno de consistencia media"
         oninput="suggestFromConcept(this); renderConceptCombo(this,'${comboId}'); actualizarResumenLinea('${id}'); ajustarInputConcepto(this)" onfocus="renderConceptCombo(this,'${comboId}')" onblur="setTimeout(()=>{const c=document.getElementById('${comboId}'); if(c) c.style.display='none';},150); sugerirPrecioHistorico(this,'${id}')">${escHtml(concept ?? '')}</textarea>
       <div id="${comboId}" class="combo-list"></div>
       <div id="hist-${id}" class="sub-t" style="display:none;margin-top:2px;cursor:pointer;"></div>
@@ -24781,6 +24782,15 @@ function addItemRow(qty, concept, price, machine, unidad, fecha, esNueva, origen
   ajustarInputConcepto(tr.querySelector('.ie-concept'));
   if(tr.dataset.hi) ieHiCuenta(id);
   { const ta = tr.querySelector('.ie-concept'), pr = tr.querySelector('.ie-price'); ta.addEventListener('input', () => ieMaqVer(tr)); pr.addEventListener('input', () => ieMaqVer(tr)); ieMaqVer(tr); ieOpVer(tr); }
+  ieApartVer();
+}
+// V14.81 (Daniel 01/12, albarán de la Asociación Camino Los Palos: «hay que dividirlo en 3 partes»): si alguna línea tiene apartado,
+// todas enseñan el campo APARTADO (con los que ya hay para elegir) y el PDF sale agrupado por apartado, cada uno con su subtotal
+function ieApartVer(){
+  const filas = Array.from(document.querySelectorAll('#ie-items-body tr')), hay = filas.some(r => r.dataset.apart);
+  filas.forEach(r => { const f = r.querySelector('.ie-apart-fila'); if(f) f.style.display = hay ? '' : 'none'; });
+  let dl = document.getElementById('ie-apart-lista'); if(!dl){ dl = document.createElement('datalist'); dl.id = 'ie-apart-lista'; document.body.appendChild(dl); }
+  dl.innerHTML = [...new Set(filas.map(r => r.dataset.apart).filter(Boolean))].sort().map(a => '<option value="' + escHtml(a) + '">').join('');
 }
 // V13.30 (Daniel 02/11: «que pida quién ha hecho el trabajo en las horas»): RG = Rafa, DG = Dani, MG = Manolo
 const IE_OPERARIOS = ['RG', 'DG', 'MG'];
@@ -25316,6 +25326,7 @@ function generarPDFDocumento(accion, modoForzado, portadaForzada){
     unidad: tr.querySelector('.ie-unidad')?.value || 'ud',
     concept: MAY(tr.querySelector('.ie-concept').value),
     price: Number(tr.querySelector('.ie-price').value)||0,
+    apart: tr.dataset.apart || '',
   }));
   const items = aplicarModoPdfAItems(items0, modoPdf, base);
   const payment = MAY(document.getElementById('ni-payment').value);
@@ -25430,7 +25441,26 @@ function generarPDFDocumento(accion, modoForzado, portadaForzada){
   // total, para decidir cuántas páginas hacen falta y repartir las líneas a partes iguales
   // — así no queda una última página casi vacía mientras las demás van muy cargadas
   const capacidadPagina = 275 - yInicio;
-  const filasCalculadas = items.map(it=>{
+  // V14.81: con apartados, las líneas salen agrupadas (título del apartado, sus líneas y su subtotal; el descuento se reparte a partes según lo que pesa cada apartado)
+  const _aparts = [...new Set(items.map(it => it.apart || ''))];
+  const _conApart = _aparts.some(a => a) && modoPdf !== 'simplificado';
+  const _itemsPdf = [];
+  if(_conApart){
+    const orden = _aparts.slice().sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b, 'es', {numeric: true}));
+    const subDe = a => items.filter(it => (it.apart || '') === a).reduce((t, it) => t + (it.totalFijo != null ? it.totalFijo : (Number(it.qty) || 0) * it.price), 0);
+    const bruto = items.reduce((t, it) => t + (it.totalFijo != null ? it.totalFijo : (Number(it.qty) || 0) * it.price), 0);
+    const dTot = (window._niDescuento && Number(window._niDescuento.importe) > 0) ? Number(window._niDescuento.importe) : 0;
+    let dRep = 0;
+    orden.forEach((a, k) => {
+      const sub = subDe(a), d = !dTot || !bruto ? 0 : (k === orden.length - 1 ? Math.round((dTot - dRep) * 100) / 100 : Math.round(dTot * sub / bruto * 100) / 100); dRep += d;
+      _itemsPdf.push({_cab: a || 'OTROS'});
+      items.filter(it => (it.apart || '') === a).forEach(it => _itemsPdf.push(it));
+      _itemsPdf.push({_sub: a || 'OTROS', importe: sub, desc: d});
+    });
+  }
+  const filasCalculadas = (_conApart ? _itemsPdf : items).map(it=>{
+    if(it._cab) return {it, cab: true, alto: 9};
+    if(it._sub) return {it, sub: true, alto: it.desc ? 17 : 9};
     const anchoConcepto = (xPrecio - 25) - (xConcepto + (hayFechas ? 0 : 20));
     const lineasConcepto = doc.splitTextToSize(it.concept||'—', anchoConcepto);
     return {it, lineasConcepto, alto: Math.max(7, lineasConcepto.length * 4.6 + 2.6)};
@@ -25448,6 +25478,16 @@ function generarPDFDocumento(accion, modoForzado, portadaForzada){
       doc.addPage(); y = dibujarCabeceraPDF(); altoAcumuladoPagina = 0;
     }
     altoAcumuladoPagina += altoFila;
+    if(f.cab){ doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.text(impPdfTxt(it._cab), 15, y + 1); doc.setDrawColor(120); doc.line(15, y + 2.6, 195, y + 2.6); doc.setFont('helvetica','normal'); doc.setFontSize(9); y += altoFila; return; }
+    if(f.sub){
+      doc.setDrawColor(200); doc.line(120, y - 3.5, 195, y - 3.5); doc.setFont('helvetica','bold'); doc.setFontSize(9);
+      if(it.desc){
+        doc.setFont('helvetica','normal'); doc.text('Subtotal', 170, y, {align:'right'}); doc.text(formatMoneda(it.importe), 195, y, {align:'right'}); y += 4.5;
+        doc.text('Descuento (su parte)', 170, y, {align:'right'}); doc.text('-' + formatMoneda(it.desc), 195, y, {align:'right'}); y += 4.5; doc.setFont('helvetica','bold');
+      }
+      doc.text('TOTAL ' + impPdfTxt(it._sub).replace(/^\d+\s*[·.-]\s*/, ''), 170, y, {align:'right'}); doc.text(formatMoneda(Math.round((it.importe - (it.desc || 0)) * 100) / 100), 195, y, {align:'right'});
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); y += altoFila - (it.desc ? 9 : 0); return;
+    }
     const lineTotal = it.totalFijo != null ? it.totalFijo : (Number(it.qty)||0)*it.price;
     if(hayFechas) doc.text(it.fecha ? formatFechaCorta(it.fecha) : '—', 15, y);
     doc.text(formatCantidadUnidad(it.qty, it.unidad), hayFechas ? 40 : 15, y);
@@ -30996,7 +31036,7 @@ function openDocumentViewer(id){
     if(!b.fecha) return -1;
     return b.fecha.localeCompare(a.fecha);
   });
-  itemsOrdenados.forEach(i=>addItemRow(i.qty, i.concept, i.price, i.machine, i.unidad||undefined, i.fecha, i.nuevo||false, i.origen_entrada_id||null, i.origen_entrada_ids||null, i.horas_internas||null, i.operario||null, i.reparto||null));
+  itemsOrdenados.forEach(i=>addItemRow(i.qty, i.concept, i.price, i.machine, i.unidad||undefined, i.fecha, i.nuevo||false, i.origen_entrada_id||null, i.origen_entrada_ids||null, i.horas_internas||null, i.operario||null, i.reparto||null, i.apartado||null));
   // Colapsar todas las líneas excepto las nuevas (naranjas) y hacer scroll a la primera naranja
   setTimeout(()=>{
     document.querySelectorAll('#ie-items-body tr').forEach(tr=>{
@@ -31133,6 +31173,7 @@ async function submitNewInvoice(ev, isDraft){
     price: Number(tr.querySelector('.ie-price').value)||0,
     horas_internas: (()=>{ try{ return tr.dataset.hi ? JSON.parse(tr.dataset.hi) : null; }catch(e){ return null; } })(),
     operario: tr.querySelector('.ie-unidad')?.value === 'h' ? (tr.querySelector('.ie-op')?.value || null) : null,
+    apartado: tr.dataset.apart || null,
     reparto: (()=>{ try{ return tr.dataset.rep ? JSON.parse(tr.dataset.rep) : null; }catch(e){ return null; } })(),
     machine: (() => { const m = tr.dataset.maq || ''; if(ieEsMixta(tr)) return IE_MIXTAS.some(x => x[0] === m) ? m : (/^mixta\s*\(/i.test(m) ? null : m || null); return IE_MIXTAS.some(x => x[0] === m) ? null : (m || null); })(),
   }));
@@ -31231,6 +31272,7 @@ async function submitNewInvoice(ev, isDraft){
     importe: (Number(it.qty)||1) * it.price, maquina: it.machine||null, fecha: it.fecha||null, ...(it.operario ? {operario: it.operario} : {}),
     ...(it.horas_internas ? {horas_internas: it.horas_internas} : {}),
     ...(it.reparto ? {reparto: it.reparto} : {}),
+    ...(it.apartado ? {apartado: it.apartado} : {}),
   }));
   const conceptoResumen = items.map(i=>i.concept).filter(Boolean).join('; ').slice(0,500);
 
@@ -32900,7 +32942,7 @@ async function cargarDocumentosEconomicosReales(){
       if(fase !== 'filas' && documentosRealesById[doc.id]) return; // ya está (lo acabamos de guardar nosotros mismos)
       const entidad = clientes.find(c=>c.id===doc.entidad_id);
       const trabajo = jobs.find(j=>j.id===doc.trabajo_id);
-      const items = (doc.conceptos||[]).map(c=>({qty:c.cantidad, concept:c.descripcion, price:precioLinea(c), machine:c.maquina, fecha:c.fecha, unidad:c.unidad, nuevo:c.nuevo||false, origen_entrada_id:c.origen_entrada_id||null, origen_entrada_ids:c.origen_entrada_ids||null, horas_internas:c.horas_internas||null, operario:c.operario||null, reparto:c.reparto||null}));
+      const items = (doc.conceptos||[]).map(c=>({qty:c.cantidad, concept:c.descripcion, price:precioLinea(c), machine:c.maquina, fecha:c.fecha, unidad:c.unidad, nuevo:c.nuevo||false, origen_entrada_id:c.origen_entrada_id||null, origen_entrada_ids:c.origen_entrada_ids||null, horas_internas:c.horas_internas||null, operario:c.operario||null, reparto:c.reparto||null, apartado:c.apartado||null}));
       const dRaw = doc.fecha_devengo ? new Date(doc.fecha_devengo) : null;
       const dateLabel = formatFechaLabel(dRaw);
       const amountLabel = Number(doc.importe||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
