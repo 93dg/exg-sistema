@@ -5296,12 +5296,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.81" defer></script>
-<script src="costes/norm.js?v=V14.81" defer></script>
-<script src="ajustes/calc.js?v=V14.81" defer></script>
-<script src="tiempo/tiempo.js?v=V14.81" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.82" defer></script>
+<script src="costes/norm.js?v=V14.82" defer></script>
+<script src="ajustes/calc.js?v=V14.82" defer></script>
+<script src="tiempo/tiempo.js?v=V14.82" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.81</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.82</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5450,7 +5450,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.81</div>
+        <div class="sub" id="version-badge">V14.82</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -25451,8 +25451,11 @@ function generarPDFDocumento(accion, modoForzado, portadaForzada){
     const bruto = items.reduce((t, it) => t + (it.totalFijo != null ? it.totalFijo : (Number(it.qty) || 0) * it.price), 0);
     const dTot = (window._niDescuento && Number(window._niDescuento.importe) > 0) ? Number(window._niDescuento.importe) : 0;
     let dRep = 0;
+    // V14.82 (Daniel 01/12: «en la parte 3 no hubo tiempo a disposición»): si el descuento dice a qué apartados va (descuento.apartados), solo se reparte entre esos
+    const dSolo = Array.isArray(window._niDescuento?.apartados) && window._niDescuento.apartados.length ? window._niDescuento.apartados : null;
+    const conD = orden.filter(a => !dSolo || dSolo.includes(a)), brutoD = conD.reduce((t, a) => t + subDe(a), 0);
     orden.forEach((a, k) => {
-      const sub = subDe(a), d = !dTot || !bruto ? 0 : (k === orden.length - 1 ? Math.round((dTot - dRep) * 100) / 100 : Math.round(dTot * sub / bruto * 100) / 100); dRep += d;
+      const sub = subDe(a), kD = conD.indexOf(a), d = !dTot || !brutoD || kD < 0 ? 0 : (kD === conD.length - 1 ? Math.round((dTot - dRep) * 100) / 100 : Math.round(dTot * sub / brutoD * 100) / 100); dRep += d;
       _itemsPdf.push({_cab: a || 'OTROS'});
       items.filter(it => (it.apart || '') === a).forEach(it => _itemsPdf.push(it));
       _itemsPdf.push({_sub: a || 'OTROS', importe: sub, desc: d});
