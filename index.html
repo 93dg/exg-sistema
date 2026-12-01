@@ -5296,12 +5296,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.78" defer></script>
-<script src="costes/norm.js?v=V14.78" defer></script>
-<script src="ajustes/calc.js?v=V14.78" defer></script>
-<script src="tiempo/tiempo.js?v=V14.78" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.79" defer></script>
+<script src="costes/norm.js?v=V14.79" defer></script>
+<script src="ajustes/calc.js?v=V14.79" defer></script>
+<script src="tiempo/tiempo.js?v=V14.79" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.78</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.79</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5450,7 +5450,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.78</div>
+        <div class="sub" id="version-badge">V14.79</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -7127,7 +7127,7 @@ En Supabase (proyecto EXG, ref sshctqnpuolawtcujxkt) ejecuta select sistema_paso
             <li><b>Usuarios (Supabase Auth)</b> — <code>dg@exg.local</code> (admin, ve Sistema y Configuración), <code>rg@exg.local</code> y <code>mg@exg.local</code> (equipo). En pantalla solo se escribe el usuario corto (dg/rg/mg), la web añade <code>@exg.local</code> sola.</li>
             <li><b>Correo</b> — Gmail API vía Google Identity Services (OAuth solo de cliente, sin backend). Proyecto de Google Cloud "EXG Sistema", cliente OAuth con origen autorizado <code>https://93dg.github.io</code>, permisos <code>gmail.readonly</code> y <code>gmail.send</code>. App en modo prueba: solo los correos añadidos como "usuarios de prueba" en Google Cloud pueden conectar.</li>
             <li><b>Mapa</b> — Leaflet, capas en vivo del IGN: <code>IGNBaseTodo</code> (nombres/topónimos) vía WMS <code>wms-inspire/ign-base</code>, y <code>OI.OrthoimageCoverage</code> (satélite PNOA) vía WMS <code>wms-inspire/pnoa-ma</code>. Necesita internet.</li>
-            <li><b>Secciones de la web (menú)</b> — Centro de control, Planificación, Mapa, Trabajos, Entradas, Archivos, Flota, Clientes, Ayuntamiento, Facturas, Economía, Correo, y (solo admin) Sistema y Configuración.</li>
+            <li><b>Secciones de la web (menú)</b> — <span id="sis-secciones-menu">se lee del menú al abrir la web</span>. (Se rellena sola desde el menú: al crear una sección nueva aparece aquí y en Permisos.)</li>
           </ul>
         </div></div>
       </div></details><details class="imp-det sis-det"><summary>Protocolos</summary><div class="sis-det-cuerpo">
@@ -8781,11 +8781,12 @@ document.querySelectorAll('#gastos-filtro-tipo-chips .chip-filter').forEach(chip
   });
 });
 let esAdminSesion = false;
+function seccionCedida(v){ return typeof nivelesUsuario !== 'undefined' && !!nivelesUsuario && !!nivelesUsuario[v] && nivelesUsuario[v] !== 'sin'; }   // V14.79: Dani G le ha dado esa sección en Permisos
 document.querySelectorAll('.nav button[data-view]').forEach(btn=>{
   btn.addEventListener('click',()=>{
     // Vista sin permiso (definida en Configuración): no se abre venga el clic de donde venga
     // (menú, pestañas de documentos, atajos, asistente...)
-    if(btn.dataset.view==='impuestos' && !esAdminSesion){ mostrarToast('No tienes acceso a esta sección.'); return; }   // Impuestos: solo administrador
+    if(btn.dataset.view==='impuestos' && !esAdminSesion && !seccionCedida('impuestos')){ mostrarToast('No tienes acceso a esta sección.'); return; }   // Impuestos: solo administrador, salvo que Dani G la ceda en Permisos
     if(typeof vistasBloqueadas!=='undefined' && vistasBloqueadas.has(btn.dataset.view)){
       mostrarToast('No tienes acceso a esta sección.');
       return;
@@ -8894,7 +8895,7 @@ const NAV_DOCS_VISTAS = ['documentos', 'proyectos', 'ayuntamiento', 'presupuesto
 function navVistaPermitida(v){
   const btn = document.querySelector(`.nav button[data-view="${v}"]`); if(!btn) return false;
   if(typeof vistasBloqueadas !== 'undefined' && vistasBloqueadas.has(v)) return false;
-  if((btn.classList.contains('admin-only') || v === 'impuestos') && !esAdminSesion) return false;
+  if((btn.classList.contains('admin-only') || v === 'impuestos') && !esAdminSesion && !seccionCedida(v)) return false;
   return true;
 }
 // Bandeja: Entradas y Reportes son «más de lo mismo» (lo que hay que mirar y resolver), así que forman UNA pestaña, «Pendientes», con dos partes y su contador.
@@ -15882,26 +15883,33 @@ async function checkSession(){
 }
 checkSession();
 
-const SECCIONES_CEDIBLES = [
-  {key:'control', label:'Centro de control'},
-  {key:'planificacion', label:'Planificación'},
-  {key:'trabajos', label:'Trabajos'},
-  {key:'entradas', label:'Entradas'},
-  {key:'archivos', label:'Archivos'},
-  {key:'flota', label:'Flota'},
-  {key:'clientes', label:'Clientes'},
-  {key:'ayuntamiento', label:'Ayuntamiento'},
-  {key:'proyectos', label:'Proyectos', grupo:'Documentos'},
-  {key:'presupuestos', label:'Presupuestos', grupo:'Documentos'},
-  {key:'proformas', label:'Proformas', grupo:'Documentos'},
-  {key:'albaranes', label:'Albaranes', grupo:'Documentos'},
-  {key:'facturas', label:'Facturas', grupo:'Documentos'},
-  {key:'gastospro', label:'Gastos'},
-  {key:'tarifas', label:'Tarifas'},
-  {key:'economia', label:'Economía'},
-  {key:'correo', label:'Correo'},
-  {key:'backup', label:'Copias de seguridad'},
-];
+// V14.79 (Daniel 01/12: «Permisos está anticuado, no se actualiza conforme se crean las secciones»): la lista ya no se escribe a mano.
+// Se saca del menú lateral: cada sección que tenga botón en el menú (o pestaña en un grupo del menú) aparece sola en Permisos,
+// con el nombre que lleva en el menú y agrupada como en el menú. Quedan fuera Permisos (solo Dani G) y los botones que solo
+// llevan a otra pantalla (Gastos recurrentes → Gastos, Empleado e Inversiones → Dirección) o que no se abren desde ningún sitio.
+const SECCIONES_FUERA_DE_PERMISOS = new Set(['config']);
+const SECCIONES_CEDIBLES = (() => {
+  const nav = document.getElementById('nav'), res = [], vistas = new Set();
+  if(!nav) return res;
+  const btnDe = v => nav.querySelector(':scope > button[data-view="' + v + '"]');
+  const txt = b => ((b && b.querySelector('.label')) ? b.querySelector('.label').textContent : (b ? b.textContent : '')).trim();
+  const meter = (v, grupo) => {
+    const b = btnDe(v); if(!b || vistas.has(v) || SECCIONES_FUERA_DE_PERMISOS.has(v)) return;
+    vistas.add(v);
+    res.push({key: v, label: txt(b) || v, grupo: grupo || null, soloAdmin: b.classList.contains('admin-only') || v === 'impuestos'});
+  };
+  const grupoDe = (lista, nombre) => { const vs = lista.filter(v => btnDe(v) && !vistas.has(v) && !SECCIONES_FUERA_DE_PERMISOS.has(v)); vs.forEach(v => meter(v, vs.length > 1 ? nombre : null)); };
+  Array.from(nav.children).forEach(el => {
+    if(el.id === 'nav-documentos-btn'){ grupoDe(NAV_DOCS_VISTAS, txt(el) || 'Documentos'); return; }
+    if(el.classList.contains('nav-grupo')){ const g = el.dataset.grupo; if(NAV_GRUPOS[g]) grupoDe(NAV_GRUPOS[g].map(t => t[0]), txt(el)); return; }
+    if(el.tagName !== 'BUTTON' || !el.dataset.view || el.classList.contains('nav-miembro')) return;
+    const v = el.dataset.view;
+    if(NAV_GRUPOS[v]) grupoDe(NAV_GRUPOS[v].map(t => t[0]), txt(el)); else meter(v, null);
+  });
+  return res;
+})();
+const SECCION_SOLO_ADMIN = new Set(SECCIONES_CEDIBLES.filter(s => s.soloAdmin).map(s => s.key));
+{ const el = document.getElementById('sis-secciones-menu'); if(el){ const n = SECCIONES_CEDIBLES.filter(x => !x.soloAdmin).map(x => x.label), a = SECCIONES_CEDIBLES.filter(x => x.soloAdmin).map(x => x.label); el.textContent = n.join(', ') + (a.length ? ' y, solo administrador (salvo que se cedan en Permisos), ' + a.join(', ') + ' y Permisos' : ''); } }
 const SECCIONES_ORIGINALES = ['control','planificacion','mapa','trabajos','entradas','archivos','flota','clientes','ayuntamiento','facturas','presupuestos','albaranes','tarifas','economia','correo'];
 // Proformas se cedía junto con Presupuestos (una sola casilla). Ahora son dos secciones: si los
 // permisos se guardaron antes de separarlas, Proformas hereda lo que tuviera Presupuestos, para
@@ -15912,6 +15920,7 @@ function permitidasEfectivas(lista, conocidas){
   return SECCIONES_CEDIBLES.map(s=>s.key).filter(k=>{
     if(lista.includes(k)) return true;
     if(conocidasSet.has(k)) return false;
+    if(SECCION_SOLO_ADMIN.has(k)) return false;   // las de administrador solo se ven si Dani G las cede
     return SECCION_HEREDA[k] ? lista.includes(SECCION_HEREDA[k]) : true;
   });
 }
@@ -15926,6 +15935,8 @@ function aplicarPermisosUI(permitidas){
   SECCIONES_CEDIBLES.forEach(sec=>{
     if(!permitidas.includes(sec.key)) vistasBloqueadas.add(sec.key);
   });
+  // V14.79: una sección de administrador que Dani G ha cedido se enseña (al entrar se ocultan todas las de administrador)
+  permitidas.filter(k => SECCION_SOLO_ADMIN.has(k)).forEach(k => document.querySelectorAll(`#nav > button[data-view="${k}"]`).forEach(el => { el.style.display = ''; }));
   vistasBloqueadas.forEach(k=>{
     document.querySelectorAll(`[data-view="${k}"]`).forEach(el=>{
       // el icono "Documentos" de la barra inferior lleva data-view="facturas" pero sirve a los
@@ -16025,7 +16036,10 @@ function nivelesEfectivos(cfg, user){
     if(g && NIVELES_ETIQUETA[g]) res[s.key] = g;
     // marcado antes de haber niveles: Documentos ya se dio como Editor; el resto se comportaba como acceso
     // completo, así que se queda en Administrador para que a Rafa y Manolo no les cambie nada
-    else res[s.key] = permitidas.includes(s.key) ? (SECCIONES_DE_DOCUMENTOS_INICIALES.has(s.key) ? 'editor' : 'admin') : 'sin';
+    else if(!permitidas.includes(s.key)) res[s.key] = 'sin';
+    // V14.79: una sección que aparece nueva en el menú (no estaba cuando Dani G guardó los permisos) entra como Lector: la ven, no tocan nada
+    else if(cfg?.secciones && !cfg.secciones.includes(s.key)) res[s.key] = 'lector';
+    else res[s.key] = SECCIONES_DE_DOCUMENTOS_INICIALES.has(s.key) ? 'editor' : 'admin';
   });
   return res;
 }
