@@ -5296,12 +5296,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.85" defer></script>
-<script src="costes/norm.js?v=V14.85" defer></script>
-<script src="ajustes/calc.js?v=V14.85" defer></script>
-<script src="tiempo/tiempo.js?v=V14.85" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.86" defer></script>
+<script src="costes/norm.js?v=V14.86" defer></script>
+<script src="ajustes/calc.js?v=V14.86" defer></script>
+<script src="tiempo/tiempo.js?v=V14.86" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.85</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.86</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5450,7 +5450,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.85</div>
+        <div class="sub" id="version-badge">V14.86</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -16195,8 +16195,18 @@ async function abrirFichaPersona(k){
   { const ov0 = document.getElementById('per-overlay'), o = _ultToque && _ultToque.closest ? _ultToque.closest('.per-tarj, .per-card') : null; if(ov0 && _perFicha === k && ov0.classList.contains('abierto') && ov0.classList.contains('fl-inline') && o && ov0._origen === o){ perCerrarFicha(); return; } }   // V13.28: tocar otra vez la tarjeta la pliega
   _perFicha = k; _perTab = 'resumen';
   if(k === 'daniel') await perHorasCargar();   // V10.21 (Daniel): pestaña Administrador en su ficha
+  if(k === 'daniel') await perGasolinaCargar();   // V14.86: gasolina de su coche pagada con la tarjeta de la empresa
   let ov = document.getElementById('per-overlay'); if(!ov){ ov = document.createElement('div'); ov.id = 'per-overlay'; ov.className = 'fl-overlay'; document.body.appendChild(ov); }
   fichaEnLinea(ov); ov.classList.add('abierto'); perPintarFicha();
+}
+// V14.86 (Daniel 02/12: «los cargos de gasolina son del coche de Dani; hay que sumárselo como forma de pago, pero no cuentan con los días ni con la deuda»):
+// los movimientos del banco marcados como gasolina de Dani (categoria gasolina_dani, sacados de las líneas «Gasolina 95» de la factura mensual de combustible) se suman en su ficha
+let _perGasolina = [];
+async function perGasolinaCargar(){ try{ const {data} = await sb.from('movimientos_banco').select('fecha, importe').eq('categoria', 'gasolina_dani').order('fecha', {ascending: false}); _perGasolina = data || []; }catch(e){ _perGasolina = []; } }
+function perGasolinaHtml(){
+  if(!_perGasolina.length) return '';
+  const tot = _perGasolina.reduce((t, m) => t + Math.abs(Number(m.importe) || 0), 0), fm = f => String(f).split('-').reverse().join('/');
+  return `<div class="fl-sec"><h4>Gasolina pagada por la empresa</h4>${flKvHtml([['Total', formatMoneda(tot)], ['Repostajes', String(_perGasolina.length)]].concat(_perGasolina.map(m => [fm(m.fecha), formatMoneda(Math.abs(Number(m.importe) || 0))])))}<div style="font-size:12px;color:var(--ink-soft);margin-top:6px;">Importe informativo: no computa en los días trabajados ni en la deuda.</div></div>`;
 }
 let _perHoras = null;
 async function perHorasCargar(){ try{ const {data} = await sb.from('sistema').select('data').eq('tipo', 'horas_admin').eq('data->>persona', 'daniel').limit(1).maybeSingle(); _perHoras = data ? data.data : null; }catch(e){ _perHoras = null; } }
@@ -16227,6 +16237,7 @@ function perPintarFicha(){
     h += `<div class="fl-sec"><h4>DNI</h4>${flKvHtml([['Número', perDocLink(p, 'dni', F(p.dni))], ['Válido hasta', perDocLink(p, 'dni', F(p.dni_caduca))]])}${perEstadoFecha(p.dni_caduca)}</div>`;
     h += `<div class="fl-sec"><h4>Carnet de conducir</h4>${p.carnet ? flKvHtml([['Permisos', perDocLink(p, 'carnet', F(p.carnet.permisos))], ['Expedido', F(p.carnet.expedido)], ['Caduca', perDocLink(p, 'carnet', F(p.carnet.caduca))]]) + perEstadoFecha(p.carnet.caduca) : '<div class="fl-falta" style="margin-top:0;">Falta: datos del carnet de conducir</div>'}</div>`;
     h += `<div class="fl-sec"><h4>Resumen</h4>${flKvHtml([['Vehículos a su nombre', veh.length ? {tab: 'veh', t: String(veh.length)} : String(veh.length)], ['Seguros a su nombre', seg.length ? {tab: 'seg', t: String(seg.length)} : String(seg.length)], ['Coste de sus seguros', seg.some(x => x.coste) ? {tab: 'seg', t: seg.reduce((a, x) => a + (Number(x.coste) || 0), 0).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' € al año'} : '—'], ['Documentos', fotos.length ? {tab: 'docs', t: String(fotos.length)} : String(fotos.length)]])}</div>`;
+    if(k === 'daniel') h += perGasolinaHtml();
     h += `<div class="fl-sec"><button type="button" class="btn" style="color:var(--red);" onclick="perBorrar('${k}')">Borrar de Personal</button></div>`;   // V13.20 (reporte b7eab27f, Daniel: «¿por qué no tengo opción a borrar a alguien de Personal?»)
   } else if(_perTab === 'docs'){
     h += fotos.length ? `<div class="fl-sec"><h4>Documentos · ${fotos.length}</h4><div class="per-docs">${fotos.map(f => `<a href="${escHtml(f.u)}" target="_blank" rel="noopener" class="per-doc"><span class="nm">${escHtml(f.t)}</span></a>`).join('')}</div></div>` : '<div class="fl-sec"><div class="fl-falta" style="margin-top:0;">Falta: ningún documento suyo (DNI, carnet…)</div></div>';
