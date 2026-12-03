@@ -139,6 +139,7 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
 #btn-enviar{background:var(--orange);color:#fff;}
 #btn-enviar:disabled{background:var(--line);color:var(--ink-soft);}
 .msg-etq{display:inline-flex;align-items:center;padding:1px 8px;border-radius:20px;border:1px solid var(--line,#E4E1DA);font-size:11px;font-weight:600;color:var(--ink-soft,#6B6F76);background:transparent;}
+.msg-etq:empty{display:none;}
 </style>
 </head>
 <body>
@@ -147,7 +148,7 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
 <header>
   <div>
     <div class="name">EXG</div>
-    <div class="ver" id="ver-subir">Subir S3.38 · Sistema V14.86</div>
+    <div class="ver" id="ver-subir">Subir S3.39 · Sistema V14.87</div>
   </div>
 </header>
 <button onclick="location.reload(true)" title="Actualizar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;z-index:9999;background:none;border:none;padding:8px;cursor:pointer;color:var(--ink-soft);font-size:22px;line-height:1;">↻</button>
@@ -757,12 +758,29 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
     const a = m.attachments || [], n = k => a.filter(x => x.kind === k || (k === "pdf" && /\.pdf($|\?)/i.test(x.file_url || ""))).length;
     const pdf = n("pdf"), fotos = a.filter(x => x.kind === "foto" && !/\.pdf($|\?)/i.test(x.file_url || "")).length, audio = n("audio"), otros = a.length - pdf - fotos - audio;
     const partes = [];
-    if (!a.length) partes.push("Texto");
+    // S3.39 (Daniel 03/12: «una etiqueta que pone Texto no tiene ningún sentido»): las entradas de solo texto no llevan etiqueta de formato;
+    // la etiqueta con sentido es la categoría (Horas de trabajo, Avería, Factura…), que se pone al saber en qué se ha convertido la entrada
     if (fotos) partes.push(fotos === 1 ? "1 foto" : fotos + " fotos");
     if (pdf) partes.push(pdf === 1 ? "PDF" : pdf + " PDF");
     if (audio) partes.push(audio === 1 ? "Audio" : audio + " audios");
     if (otros > 0) partes.push(otros === 1 ? "1 archivo" : otros + " archivos");
     return `<span class="msg-etq">${partes.join(" · ")}</span>`;
+  }
+  // S3.39: categoría de la entrada sacada de lo que se hizo con ella (texto del enlace, tipo de acción o interpretación)
+  function categoriaEntrada(filas){
+    const t = filas.map(f => [f.linked_label, f.action_type, f.interpretacion && (f.interpretacion.tipo || f.interpretacion.tipo_documento)].filter(Boolean).join(" ")).join(" ").toLowerCase();
+    if (!t) return "";
+    if (/aver[ií]a|pinchaz|flota_incidencia/.test(t)) return "Avería";
+    if (/mejora/.test(t)) return "Mejora";
+    if (/\ba\d+\b.*\d+(?:[.,]\d+)?\s*h\b|\bhoras?\b|albaran_lineas|añadido al albar/.test(t)) return "Horas de trabajo";
+    if (/factura/.test(t)) return "Factura";
+    if (/n[oó]mina/.test(t)) return "Nómina";
+    if (/cobro|deuda/.test(t)) return "Cobro";
+    if (/recordatorio/.test(t)) return "Recordatorio";
+    if (/foto|imagen/.test(t)) return "Foto de referencia";
+    if (/documento_empresa|flota_documento/.test(t)) return "Documento";
+    if (/descart/.test(t)) return "";
+    return "";
   }
   // S3.38 (Daniel 07/11: se quedaba pillado y cargando al hacer scroll): cada miniatura cargaba la foto original (1,4 MB de media, 354 MB en total);
   // ahora se pide al almacenamiento una miniatura de 138 px (unos 3 KB). La foto original solo se carga al abrirla.
@@ -909,6 +927,8 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
       const pill = document.getElementById(`pill-${msgId}`);
       if (pill){ pill.className = "msg-pill " + (status === "descartado" ? "verificado descartado" : status); pill.textContent = status === "pendiente" ? "Sin revisar" : status === "revisar" ? "Revisar" : status === "verificado" ? "✓ Verificado" : status === "descartado" ? "Descartado" : "Añadido"; }
 
+      const cat = categoriaEntrada(filas), etq = feed.querySelector(`.msg[data-msg-id="${msgId}"] .msg-etq`);
+      if (etq && cat && !etq.dataset.cat){ etq.dataset.cat = "1"; etq.textContent = cat + (etq.textContent ? " · " + etq.textContent : ""); }
       const fila0 = filas[0];
       const interp = filas.find(f => f.interpretacion)?.interpretacion;
       const linkedLabel = filas.find(f => f.linked_label)?.linked_label;
