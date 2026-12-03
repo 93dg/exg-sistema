@@ -4484,6 +4484,7 @@ html.no-admin body #report-bug-btn{display:none !important;}
 /* V14.71 (reporte de Daniel 27/11: «no soporto esos fondos grises, es horroso y se ve antiguo»): cabeceras y totales de Trabajos sin fondo, con una línea fina debajo */
 .tb-grp-cab, .tb-grp-cab.tb-cnt-tot{background:transparent !important;border-radius:0 !important;border-bottom:1px solid var(--line) !important;padding:12px 4px 6px !important;margin:4px 0 6px !important;}
 .fc-cli-lapiz{background:none;border:0;padding:0 0 0 6px;margin:0;color:var(--orange);font-size:inherit;line-height:1;cursor:pointer;vertical-align:baseline;display:inline-flex;}
+.imp-sim-cero{font-size:12.5px;color:var(--ink-soft);margin-top:6px;line-height:1.4;}
 </style>
 <style>
 /* required styles */
@@ -5296,12 +5297,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.88" defer></script>
-<script src="costes/norm.js?v=V14.88" defer></script>
-<script src="ajustes/calc.js?v=V14.88" defer></script>
-<script src="tiempo/tiempo.js?v=V14.88" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.89" defer></script>
+<script src="costes/norm.js?v=V14.89" defer></script>
+<script src="ajustes/calc.js?v=V14.89" defer></script>
+<script src="tiempo/tiempo.js?v=V14.89" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.88</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.89</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5450,7 +5451,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.88</div>
+        <div class="sub" id="version-badge">V14.89</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -27341,11 +27342,22 @@ async function impSimPintar(){
   const F = suma(fijos), V = suma(varis);
   _impSimCompensa = new Set(pg.flatMap(x => x.compensa_albaran_ids || []));   // 13/11 (Daniel): el albarán que se compensa con la deuda de Encarni no es ingreso aparte
   const L = impSimLineas(), fa = L.filter(f => Number(f.base) > 0), ingExtra = fa.reduce((s, f) => s + Number(f.base), 0), ivaExtra = fa.reduce((s, f) => s + (f.tipo === 'isp' ? 0 : Number(f.base) * 0.21), 0);
-  const esc = (gBase, gIva) => { const r303 = D.rep + ivaExtra - D.ded - gIva, rend = c130.R.rend + ingExtra - gBase, bruto = Math.max(0, rend * IMP_PORC_130 / 100), r130 = Math.max(0, bruto - c130.previos); return {r303, r130, tot: (q === 4 ? r303 : Math.max(0, r303)) + r130}; };   // V13.85 (Daniel 11/11): en el 4T el IVA negativo se devuelve, así que el total es el balance (IRPF a pagar menos IVA a devolver)
+  const esc = (gBase, gIva, iAdd = 0) => { const r303 = D.rep + ivaExtra + iAdd * 0.21 - D.ded - gIva, rend = c130.R.rend + ingExtra + iAdd - gBase, bruto = Math.max(0, rend * IMP_PORC_130 / 100), r130 = Math.max(0, bruto - c130.previos); return {r303, r130, tot: (q === 4 ? r303 : Math.max(0, r303)) + r130}; };   // V13.85 (Daniel 11/11): en el 4T el IVA negativo se devuelve, así que el total es el balance (IRPF a pagar menos IVA a devolver)
   // V13.96 (Daniel 13/11): «Real» = gastos ya apuntados del trimestre que cuentan para impuestos (sin la amortización de capital del préstamo ni lo de B), más los pagos sin factura incluidos
   const gReal = (D.gq || []).filter(d => impGastoDeducible(d) > 0.005).reduce((a, d) => a + impTotalGasto(d), 0) + ((D.pendInc && D.pendInc.total) || 0);
   const xE = _impSimSoloF ? esc(F.base, F.iva) : esc(F.base + V.base, F.iva + V.iva);   // V13.89 (reporte 7e5410c3): un solo recuadro; tocar «Fijos» deja solo los fijos, por defecto fijos + variables   // V13.65 (Daniel 06/11): dos previsiones, sin coger sus palabras del chat como rótulos
   const linea = (l, v, cls) => `<div class="imp-sim-f"><span>${l}</span><b class="mono ${cls || ''}">${v}</b></div>`;
+  // V14.89 (Daniel 03/12: «debajo del total, una línea "para llegar a 0" que calcule si hacen falta más ingresos o más gastos», con IVA al 21 %): se busca la base que deja el total en 0
+  const gB = _impSimSoloF ? F.base : F.base + V.base, gI = _impSimSoloF ? F.iva : F.iva + V.iva;
+  const paraCero = (() => {
+    const t0 = xE.tot; if (Math.abs(t0) < 1) return '';
+    const f = t0 < 0 ? (x => esc(gB, gI, x).tot) : (x => esc(gB + x, gI + x * 0.21).tot);   // devuelven: faltan ingresos · a pagar: faltan gastos
+    let lo = 0, hi = 1000; while (hi < 1e7 && Math.sign(f(hi)) === Math.sign(t0)) hi *= 2;
+    if (Math.sign(f(hi)) === Math.sign(t0)) return '';
+    for (let k = 0; k < 60; k++){ const m = (lo + hi) / 2; if (Math.sign(f(m)) === Math.sign(t0)) lo = m; else hi = m; }
+    const b = Math.round(hi);
+    return `<div class="imp-sim-cero">Para llegar a 0: ${t0 < 0 ? 'faltan ingresos' : 'faltan gastos'} de ${impEur(b)} + IVA 21 % (${impEur(b * 1.21)} con IVA)</div>`;
+  })();
   const fmtF = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) : '';
   // V13.81 (Daniel 10/11): fuera «Acumulado hasta hoy» (sumaba los ingresos de prueba; lo real es «A pagar ahora», justo encima) y se dice de qué fecha a qué fecha es la simulación
   const fAa = f => f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4), iniQ = anio + '-' + String(q * 3 - 2).padStart(2, '0') + '-01';
@@ -27355,7 +27367,7 @@ async function impSimPintar(){
     + `<button type="button" class="fc-l-mas" onclick="impSimAnadir()">+ Añadir ingreso previsto</button>`
     + `<br><button type="button" class="fc-l-mas" onclick="impSimAlbAbrir()">+ Añadir desde albarán</button>` + (_impSimAlb.open ? impSimAlbHtml() : '')
     + (fa.length ? linea('Base imponible prevista', impEur(ingExtra), 'n-pos') + linea('IVA repercutido previsto', impEur(ivaExtra)) : '')
-    + [xE].map(x => `<div class="imp-sim-esc"><div class="imp-sim-fv"><span>Real <i>${impEur(gReal)}</i></span></div><div class="imp-sim-fv">+ <span class="imp-sim-fv-f${_impSimSoloF ? ' on' : ''}" onclick="impSimSoloF()">Fijos <i>${impEur(F.tot)}</i></span>${_impSimSoloF ? '' : ` + <span>Estimado <i>${impEur(V.tot)}</i></span>`}</div>${linea('Gastos del trimestre', impEur(gReal + F.tot + (_impSimSoloF ? 0 : V.tot)), 'n-neg')}${linea('IVA (303)', impEur(Math.abs(x.r303)) + (x.r303 < 0 ? (q === 4 ? ' a devolver' : ' a compensar') : ''), x.r303 > 0 ? 'n-neg' : 'n-pos')}${linea('IRPF (130)', impEur(x.r130), x.r130 > 0 ? 'n-neg' : '')}${linea('Total', (x.tot < 0 ? '+' : x.tot > 0 ? '−' : '') + impEur(Math.abs(x.tot)), (x.tot < 0 ? 'n-pos' : x.tot > 0 ? 'n-neg' : '') + ' imp-sim-totv').replace('imp-sim-f"', 'imp-sim-f imp-sim-tot"')}</div>`).join('')
+    + [xE].map(x => `<div class="imp-sim-esc"><div class="imp-sim-fv"><span>Real <i>${impEur(gReal)}</i></span></div><div class="imp-sim-fv">+ <span class="imp-sim-fv-f${_impSimSoloF ? ' on' : ''}" onclick="impSimSoloF()">Fijos <i>${impEur(F.tot)}</i></span>${_impSimSoloF ? '' : ` + <span>Estimado <i>${impEur(V.tot)}</i></span>`}</div>${linea('Gastos del trimestre', impEur(gReal + F.tot + (_impSimSoloF ? 0 : V.tot)), 'n-neg')}${linea('IVA (303)', impEur(Math.abs(x.r303)) + (x.r303 < 0 ? (q === 4 ? ' a devolver' : ' a compensar') : ''), x.r303 > 0 ? 'n-neg' : 'n-pos')}${linea('IRPF (130)', impEur(x.r130), x.r130 > 0 ? 'n-neg' : '')}${linea('Total', (x.tot < 0 ? '+' : x.tot > 0 ? '−' : '') + impEur(Math.abs(x.tot)), (x.tot < 0 ? 'n-pos' : x.tot > 0 ? 'n-neg' : '') + ' imp-sim-totv').replace('imp-sim-f"', 'imp-sim-f imp-sim-tot"')}${paraCero}</div>`).join('')
     + `<details class="imp-sim-det"><summary>Gastos fijos previstos (${fijos.length})</summary>${fijos.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(x => linea(escHtml(x.concepto) + ' · ' + fmtF(x.fecha), impEur(x.importe), 'n-neg')).join('') || '<div class="s">Ninguno</div>'}</details>`
     + `<details class="imp-sim-det"><summary>Gastos estimados (${varis.length})</summary>${varis.map(x => linea(escHtml(x.concepto), impEur(x.importe), 'n-neg')).join('') || '<div class="s">Ninguno</div>'}<div class="s" style="margin-top:4px;">Estimados con la media de los últimos 3 meses hasta el ${fmtF(fin)}.</div></details>`
 ;
