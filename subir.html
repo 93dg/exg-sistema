@@ -140,6 +140,12 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
 #btn-enviar:disabled{background:var(--line);color:var(--ink-soft);}
 .msg-etq{display:inline-flex;align-items:center;padding:1px 8px;border-radius:20px;border:1px solid var(--line,#E4E1DA);font-size:11px;font-weight:600;color:var(--ink-soft,#6B6F76);background:transparent;}
 .msg-etq:empty{display:none;}
+/* S3.40 (Daniel 03/12): filtro por etiqueta arriba; plegado enseña solo lo elegido */
+#filtro-cat{display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--paper);}
+#filtro-cat .fc{padding:5px 11px;border:1px solid var(--line);border-radius:20px;font-size:12px;font-weight:600;color:var(--ink-soft);background:var(--paper);cursor:pointer;font-family:inherit;}
+#filtro-cat .fc.on{border-color:var(--orange,#E8590C);color:var(--ink);}
+#filtro-cat:not(.abierto) .fc:not(.on){display:none;}
+.embed #filtro-cat{border-top:0;}
 </style>
 </head>
 <body>
@@ -148,12 +154,13 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
 <header>
   <div>
     <div class="name">EXG</div>
-    <div class="ver" id="ver-subir">Subir S3.39 · Sistema V14.87</div>
+    <div class="ver" id="ver-subir">Subir S3.40 · Sistema V14.88</div>
   </div>
 </header>
 <button onclick="location.reload(true)" title="Actualizar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;z-index:9999;background:none;border:none;padding:8px;cursor:pointer;color:var(--ink-soft);font-size:22px;line-height:1;">↻</button>
 
 <main style="flex:1;display:flex;flex-direction:column;min-height:0;">
+  <div id="filtro-cat"></div>
   <div id="feed"><div id="vacio">Haz una foto, sube o pega un archivo, graba un audio o escribe abajo. El sistema lo clasifica solo.</div></div>
 </main>
 
@@ -770,18 +777,22 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
   function categoriaEntrada(filas){
     const t = filas.map(f => [f.linked_label, f.action_type, f.interpretacion && (f.interpretacion.tipo || f.interpretacion.tipo_documento)].filter(Boolean).join(" ")).join(" ").toLowerCase();
     if (!t) return "";
+    const foto = filas.some(f => f.source === "foto");
     if (/aver[ií]a|pinchaz|flota_incidencia/.test(t)) return "Avería";
     if (/mejora/.test(t)) return "Mejora";
-    if (/\ba\d+\b.*\d+(?:[.,]\d+)?\s*h\b|\bhoras?\b|albaran_lineas|añadido al albar/.test(t)) return "Horas de trabajo";
-    if (/factura/.test(t)) return "Factura";
-    if (/n[oó]mina/.test(t)) return "Nómina";
+    if (/hacienda|aplazamiento|aeat|impuesto/.test(t)) return "Impuestos";
+    if (/n[oó]mina|jornal|gasto personal/.test(t)) return "Personal";
+    if (/\bfactura\b/.test(t)) return "Factura";
+    if (/^gasto\b|\bgasto\b/.test(t)) return "Gasto";
+    if (/\ba\d+\b[^;]*?\d+(?:[.,]\d+)?\s*h\b|albaran_lineas|añadido al albar/.test(t) || (!foto && /^\s*a\d+\b/.test(t))) return "Horas de trabajo";
+    if (foto && /^\s*a\d+\b/.test(t)) return "Albarán";
     if (/cobro|deuda/.test(t)) return "Cobro";
     if (/recordatorio/.test(t)) return "Recordatorio";
-    if (/foto|imagen/.test(t)) return "Foto de referencia";
-    if (/documento_empresa|flota_documento/.test(t)) return "Documento";
-    if (/descart/.test(t)) return "";
+    if (/foto|imagen|vastago|v[aá]stago/.test(t)) return "Foto de referencia";
+    if (/documento_empresa|flota_documento|\bdni\b|ficha/.test(t)) return "Documento";
     return "";
   }
+
   // S3.38 (Daniel 07/11: se quedaba pillado y cargando al hacer scroll): cada miniatura cargaba la foto original (1,4 MB de media, 354 MB en total);
   // ahora se pide al almacenamiento una miniatura de 138 px (unos 3 KB). La foto original solo se carga al abrirla.
   function miniatura(url){
@@ -917,7 +928,7 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
     const ids = m.kind === "texto" ? [m.documento_id] : m.attachments.map(a => a.documento_id);
     if (ids.length === 0) return;
     try {
-      const resp = await fetch(`${SUPABASE_URL}/rest/v1/documentos?id=in.(${ids.join(",")})&select=id,status,interpretacion,linked_label,action_type`, { headers:{ "Authorization":`Bearer ${SUPABASE_ANON_KEY}`, "apikey":SUPABASE_ANON_KEY } });
+      const resp = await fetch(`${SUPABASE_URL}/rest/v1/documentos?id=in.(${ids.join(",")})&select=id,source,status,interpretacion,linked_label,action_type`, { headers:{ "Authorization":`Bearer ${SUPABASE_ANON_KEY}`, "apikey":SUPABASE_ANON_KEY } });
       const filas = await resp.json();
       if (!Array.isArray(filas) || filas.length === 0) return;
       // S3.34 (Daniel 15/10): una entrada descartada ya está revisada (duplicado, prueba, foto repetida): antes salía como «Sin revisar»
@@ -1025,10 +1036,46 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
     ponerBotonMas();
     feed.scrollTop = arriba + (feed.scrollHeight - alto);
   }
+  // S3.40 (Daniel 03/12: «filtros arriba para ver solo las horas de trabajo, o cada etiqueta»): la categoría de cada entrada se lee de una vez
+  // de la base; se filtra la lista entera (no solo las 20 pintadas) y lo elegido se recuerda en el servidor (filtros_persistentes, subir-cat)
+  const CATS = ["Horas de trabajo", "Albarán", "Factura", "Gasto", "Personal", "Impuestos", "Avería", "Mejora", "Cobro", "Recordatorio", "Documento", "Foto de referencia", "Sin etiqueta"];
+  let catFiltro = "Todas", catDoc = null, listaTodas = [];
+  async function cargarCategorias(){
+    try{
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/documentos?select=id,source,linked_label,action_type,tipo:interpretacion->>tipo&limit=5000`, { headers:{ "Authorization":`Bearer ${SUPABASE_ANON_KEY}`, "apikey":SUPABASE_ANON_KEY } });
+      const f = await r.json(); if (!Array.isArray(f)) return;
+      catDoc = {}; f.forEach(d => { catDoc[d.id] = categoriaEntrada([{ source: d.source, linked_label: d.linked_label, action_type: d.action_type, interpretacion: d.tipo ? { tipo: d.tipo } : null }]); });
+    }catch(e){}
+  }
+  function catDeMsg(m){
+    const ids = (m.attachments && m.attachments.length ? m.attachments.map(a => a.documento_id) : [m.documento_id]).filter(Boolean);
+    for (const id of ids){ const c = catDoc && catDoc[id]; if (c) return c; }
+    return "Sin etiqueta";
+  }
+  function pintarFiltroCat(){
+    const box = document.getElementById("filtro-cat"); if (!box) return;
+    const cuenta = {}; if (catDoc) listaTodas.forEach(m => { const c = catDeMsg(m); cuenta[c] = (cuenta[c] || 0) + 1; });
+    const opciones = ["Todas"].concat(CATS.filter(c => cuenta[c] || c === catFiltro));
+    box.innerHTML = opciones.map(c => `<button type="button" class="fc${c === catFiltro ? " on" : ""}" data-c="${c}">${c}${c !== "Todas" && cuenta[c] ? " " + cuenta[c] : ""}</button>`).join("");
+  }
+  async function catGuardar(){ try{ await fetch(`${SUPABASE_URL}/rest/v1/filtros_persistentes?on_conflict=container_id`, { method:"POST", headers:{ "Authorization":`Bearer ${SUPABASE_ANON_KEY}`, "apikey":SUPABASE_ANON_KEY, "Content-Type":"application/json", "Prefer":"resolution=merge-duplicates" }, body: JSON.stringify({ container_id: "subir-cat", valor: catFiltro }) }); }catch(e){} }
+  async function catLeer(){ try{ const r = await fetch(`${SUPABASE_URL}/rest/v1/filtros_persistentes?container_id=eq.subir-cat&select=valor`, { headers:{ "Authorization":`Bearer ${SUPABASE_ANON_KEY}`, "apikey":SUPABASE_ANON_KEY } }); const j = await r.json(); const v = Array.isArray(j) && j[0] && j[0].valor; if (typeof v === "string" && (v === "Todas" || CATS.includes(v))) catFiltro = v; }catch(e){} }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("#filtro-cat .fc"); if (!b) return;
+    const box = document.getElementById("filtro-cat");
+    if (!box.classList.contains("abierto")){ box.classList.add("abierto"); return; }
+    box.classList.remove("abierto");
+    if (b.dataset.c !== catFiltro){ catFiltro = b.dataset.c; catGuardar(); visibles = POR_TANDA; repintarFeed(listaTodas); }
+    else pintarFiltroCat();
+  });
+  (async () => { await Promise.all([catLeer(), cargarCategorias()]); if (listaTodas.length) repintarFeed(listaTodas); else pintarFiltroCat(); })();
   function repintarFeed(lista){
+    listaTodas = lista;
+    if (catFiltro !== "Todas" && catDoc) lista = lista.filter(m => catDeMsg(m) === catFiltro);
+    pintarFiltroCat();
     listaFeed = lista;
     feed.querySelectorAll(".msg, #mas-anteriores").forEach(e => e.remove());
-    if (lista.length === 0){ vacio.style.display = "block"; return; }
+    if (lista.length === 0){ vacio.style.display = "block"; vacio.textContent = catFiltro !== "Todas" && listaTodas.length ? "No hay entradas de «" + catFiltro + "»." : "Haz una foto, sube o pega un archivo, graba un audio o escribe abajo. El sistema lo clasifica solo."; return; }
     lista.slice(0, visibles).reverse().forEach(m => pintarMensaje(m, false, true));
     ponerBotonMas();
     feed.scrollTop = feed.scrollHeight;
@@ -1039,6 +1086,7 @@ header .ver{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--in
     if (!bd) return;   // sin conexión o respuesta ilegible: se queda lo que había
     if (firmaLista(bd) === firmaLista(leerHistorial())) return;
     guardarHistorial(bd);
+    await cargarCategorias();
     repintarFeed(bd);
   }
   function cargarFeedInicial(){
