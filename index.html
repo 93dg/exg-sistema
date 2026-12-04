@@ -5297,12 +5297,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.90" defer></script>
-<script src="costes/norm.js?v=V14.90" defer></script>
-<script src="ajustes/calc.js?v=V14.90" defer></script>
-<script src="tiempo/tiempo.js?v=V14.90" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.91" defer></script>
+<script src="costes/norm.js?v=V14.91" defer></script>
+<script src="ajustes/calc.js?v=V14.91" defer></script>
+<script src="tiempo/tiempo.js?v=V14.91" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.90</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.91</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5451,7 +5451,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.90</div>
+        <div class="sub" id="version-badge">V14.91</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -26148,7 +26148,7 @@ function tbDocsSueltos(){
   // si el siguiente no está en la lista (ya cobrado y de otro año, anulado…), el anterior tampoco sale: si no, quedaba suelto como si siguiera pendiente
   { const ids = new Set(docs.map(d => String(d.id))); for(let i = docs.length - 1; i >= 0; i--){ const sg = docs[i].documento_siguiente_id; if(sg && !ids.has(String(sg))) docs.splice(i, 1); } }
   const enTrab = new Set(); (_tbJobs || []).forEach(j => (Array.isArray(j.docs) ? j.docs : []).forEach(id => enTrab.add(String(id))));
-  const k = docs.length + '|' + enTrab.size + '|' + docs.map(d => d.id + (d.estado_cobro || '')).join(','); if(k === _tbSueltosK) return _tbSueltos;
+  const k = docs.length + '|' + enTrab.size + '|' + docs.map(d => d.id + (d.estado_cobro || '') + (d.estado_pago || '') + (d.estado_entrega || '') + (d.cobrado_importe || '')).join(','); if(k === _tbSueltosK) return _tbSueltos;
   const padre = {}, raiz = x => { while(padre[x] !== x) x = padre[x] = padre[padre[x]]; return x; }, une = (a, b2) => { if(a && b2 && padre[a] !== undefined && padre[b2] !== undefined) padre[raiz(a)] = raiz(b2); }, porExp = {};
   docs.forEach(d => { padre[d.id] = d.id; });
   docs.forEach(d => { une(d.id, d.documento_anterior_id); une(d.id, d.documento_siguiente_id); une(d.id, d.documento_relacionado_id); if(d.expediente_id){ if(porExp[d.expediente_id]) une(d.id, porExp[d.expediente_id]); else porExp[d.expediente_id] = d.id; } });
@@ -26158,7 +26158,7 @@ function tbDocsSueltos(){
     const d = g.slice().sort((x, y) => (ORD[y.tipo || y.type] - ORD[x.tipo || x.type]) || String(y.fecha_devengo || '').localeCompare(String(x.fecha_devengo || '')))[0];
     const ec = d.estado_cobro || '', ent = (typeof clientes !== 'undefined' ? clientes : []).find(c => c.id === d.entidad_id);
     out.push({id: 'doc:' + d.id, virtual: true, docs: [d.id], cliente: (ent && ent.name) || d.client || '', trabajo: d.obra_texto || '', lugar: '', orden: 99999, plan: null,
-      estado: CC_ESTADOS_CERRADOS.has(ec) ? 'Cobrado' : (ec === 'trabajo_activo' || ec === 'trabajo_pendiente') ? 'Activo' : 'Por cobrar', terminado_at: String(d.fecha_devengo || '')}); });
+      estado: (CC_ESTADOS_CERRADOS.has(ec) || (typeof pagoDe === 'function' && ['cobrado', 'cobrado_otra'].includes(pagoDe(d)) && entregaDe(d) !== 'sin')) ? 'Cobrado' : /* V14.91 (Daniel 04/12): suelto cobrado entero y entregado → Historial */ (ec === 'trabajo_activo' || ec === 'trabajo_pendiente') ? 'Activo' : 'Por cobrar', terminado_at: String(d.fecha_devengo || '')}); });
   out.sort((a, b2) => b2.terminado_at.localeCompare(a.terminado_at));
   _tbSueltosK = k; _tbSueltos = out; return out;
 }
