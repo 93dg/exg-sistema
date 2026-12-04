@@ -5297,12 +5297,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.89" defer></script>
-<script src="costes/norm.js?v=V14.89" defer></script>
-<script src="ajustes/calc.js?v=V14.89" defer></script>
-<script src="tiempo/tiempo.js?v=V14.89" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.90" defer></script>
+<script src="costes/norm.js?v=V14.90" defer></script>
+<script src="ajustes/calc.js?v=V14.90" defer></script>
+<script src="tiempo/tiempo.js?v=V14.90" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.89</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.90</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5451,7 +5451,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.89</div>
+        <div class="sub" id="version-badge">V14.90</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -26133,7 +26133,9 @@ function tbDurIndice(txt){
 }
 function tbDatos(j){ const pr = tbPrioridades(j); return {prioridad: tbPrioPrincipal(pr), prioridades: pr, dificultad: tbDificultades(j)[0] || '', dificultades: tbDificultades(j), flota: tbFlota(j), alternativas: tbAlternativas(j), lugar: tbMay(j.lugar), duracion: tbMay(j.duracion), cliente: tbMay(j.cliente), trabajo: tbMay(j.trabajo), nota: tbMay(j.nota), estado: tbEstado(j.estado), orden: j.orden, terminado_at: j.terminado_at || null, plan: j.plan || null, cobro: j.cobro || null, cancelado: j.cancelado || null, docs: (j.docs && j.docs.length) ? j.docs : null}; }   // plan = sitio en el calendario; V7.93: {fecha (día de inicio), extra (días de más)}
 // V8.52 (Daniel): la Lista sigue el orden del calendario: primero lo que tiene fecha (lo más próximo arriba, lo más lejano abajo), después lo que no tiene día, en su orden
-function tbActivos(){ const f = j => (j.plan && j.plan.fecha) || ''; return _tbJobs.filter(j => j.estado !== 'Cobrado' && j.estado !== 'Cancelado').sort((a, b) => { const fa = f(a), fb = f(b); if(fa && fb && fa !== fb) return fa < fb ? -1 : 1; if(fa && !fb) return -1; if(!fa && fb) return 1; return a.orden - b.orden; }); }
+// V14.90 (Daniel 04/12: «¿por qué aparece ahí si está entregada, cobrada y terminada?»): un trabajo cuyo albarán está cobrado entero y entregado va a Historial aunque la tarjeta del trabajo no se haya pasado a «Cobrado»
+function tbCerradoPorDoc(j){ try{ const d = tbDocDe(j); return !!d && TB_EST_TRAMITES.includes(j.estado) && ['cobrado', 'cobrado_otra'].includes(pagoDe(d)) && entregaDe(d) !== 'sin'; }catch(e){ return false; } }
+function tbActivos(){ const f = j => (j.plan && j.plan.fecha) || ''; return _tbJobs.filter(j => j.estado !== 'Cobrado' && j.estado !== 'Cancelado' && !tbCerradoPorDoc(j)).sort((a, b) => { const fa = f(a), fb = f(b); if(fa && fb && fa !== fb) return fa < fb ? -1 : 1; if(fa && !fb) return -1; if(!fa && fb) return 1; return a.orden - b.orden; }); }
 function tbPendientes(){ return tbActivos().filter(j => TB_EST_PENDIENTES.includes(j.estado)); }
 // V12.46 (Daniel 23/10/2026: «en Trámites o en Historial deberían aparecer todos los albaranes, facturas y proformas, lo mismo que en Control»):
 // los documentos del año que no están en ningún trabajo salen también, con la misma tarjeta de Documentos. Un albarán, su proforma y su factura
@@ -26162,7 +26164,7 @@ function tbDocsSueltos(){
 }
 function tbEnMarcha(){ return tbActivos().filter(j => TB_EST_ENMARCHA.includes(j.estado)).concat(tbDocsSueltos().filter(j => j.estado === 'Activo')); }
 function tbTramites(){ return tbActivos().filter(j => TB_EST_TRAMITES.includes(j.estado)).concat(tbDocsSueltos().filter(j => j.estado === 'Por cobrar')); }
-function tbHistorial(){ return _tbJobs.filter(j => j.estado === 'Cobrado' || j.estado === 'Cancelado').concat(tbDocsSueltos().filter(j => j.estado === 'Cobrado')).sort((a, b) => String(b.terminado_at || '').localeCompare(String(a.terminado_at || ''))); }
+function tbHistorial(){ return _tbJobs.filter(j => j.estado === 'Cobrado' || j.estado === 'Cancelado' || tbCerradoPorDoc(j)).concat(tbDocsSueltos().filter(j => j.estado === 'Cobrado')).sort((a, b) => String(b.terminado_at || '').localeCompare(String(a.terminado_at || ''))); }
 async function iniciarTrabajosPrueba(){ if(!_tbCargado){ document.getElementById('tb-lista').innerHTML = '<div class="empty" style="padding:24px;">Cargando…</div>'; await tbCargar(); } tbRender(); }
 async function tbCargar(){
   if(!sb) return;
@@ -26298,7 +26300,7 @@ function docPendSinIva(d){
 function tbImporteSinIva(j){
   const d = tbDocDe(j); if(!d) return 0;
   const est = typeof controlDocsEstadoDe === 'function' ? controlDocsEstadoDe(d) : d.estado_cobro;
-  if(est === 'cobrado' || est === 'cobrado_efectivo'){ const tot = Number(d.total != null ? d.total : d.importe) || 0; return (d.type || d.tipo) === 'albaran' ? tot : (Number(d.base != null ? d.base : tot) || 0); }   // V13.75: en Historial lo cobrado cuenta entero (V13.73 lo dejaba a 0)
+  if(est === 'cobrado' || est === 'cobrado_efectivo' || (typeof pagoDe === 'function' && pagoDe(d) === 'cobrado')){ const tot = Number(d.total != null ? d.total : d.importe) || 0; return (d.type || d.tipo) === 'albaran' ? tot : (Number(d.base != null ? d.base : tot) || 0); }   // V13.75: en Historial lo cobrado cuenta entero (V13.73 lo dejaba a 0)
   return docPendSinIva(d);
 }
 function tbImporteSinIvaViejo(j){
