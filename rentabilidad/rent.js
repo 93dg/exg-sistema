@@ -1053,7 +1053,7 @@ R.corregir = async (jobId, clave, bloque) => {
   const x = [...R._r.lineasD, ...R._r.lineasI, R._r.socios].find(y => y.clave === clave); if(!x) return;
   const v = prompt('Importe correcto para «' + x.label + '» (€). Ahora: ' + eur(x.valor), String(Math.round(x.valor * 100) / 100).replace('.', ',')); if(v == null) return;
   const imp = Number(String(v).replace(/\./g, '').replace(',', '.')); if(!isFinite(imp)) return alert('Importe no válido');
-  const nota = prompt('¿De dónde sale este importe? (queda guardado como origen)', ''); if(nota == null) return;
+  const nota = prompt('Origen de este importe (queda guardado)', ''); if(nota == null) return;
   if(await guarda(sb.from('rent_imputaciones').insert({job_id: jobId, bloque: clave === 'socios' ? 'indirecto' : bloque, concepto: x.label, importe: imp, modo: 'sustituir', clave, nivel: 'real', origen: 'manual', nota}))) await R.recargar();
 };
 R.anadir = async (jobId, bloque) => {
