@@ -5368,12 +5368,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.04" defer></script>
-<script src="costes/norm.js?v=V15.04" defer></script>
-<script src="ajustes/calc.js?v=V15.04" defer></script>
-<script src="tiempo/tiempo.js?v=V15.04" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.05" defer></script>
+<script src="costes/norm.js?v=V15.05" defer></script>
+<script src="ajustes/calc.js?v=V15.05" defer></script>
+<script src="tiempo/tiempo.js?v=V15.05" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.04</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.05</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5522,7 +5522,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.04</div>
+        <div class="sub" id="version-badge">V15.05</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15160,17 +15160,37 @@ async function ccMesCargar(){
   p += `<div class="cm-tile"><div class="cm-tile-t">Efectivo por repartir <span>cobrado en efectivo desde el ${fd(ef.desde)}</span></div>` + fila('Lo tiene RG (total a repartir)', eur(ef.total)) + `<div class="cm-split"><i class="rg" style="width:${Math.round(Number(ef.rg || 0) / tot * 100)}%"></i><i class="mg" style="width:${Math.round(Number(ef.mg || 0) / tot * 100)}%"></i></div>`
      + fila('<i class="cm-dot" style="background:var(--op-rg)"></i>Le corresponde a RG', eur(ef.rg)) + fila('<i class="cm-dot" style="background:var(--op-mg)"></i>Le corresponde a MG', eur(ef.mg))
      + (Number(ef.entregado_mg || 0) > 0 ? fila('Ya entregado a MG', eur(ef.entregado_mg)) : '');
-  // V15.03 (Daniel 06/12): + Info con la media que cobra al mes cada uno
-  const mesesEf = Math.max(1, (Date.now() - new Date(ef.desde || Date.now())) / 864e5 / 30.44);
-  p += `<details class="cm-det"><summary>+ Info</summary>` + fila('Meses contados (desde el ' + fd(ef.desde) + ')', mesesEf.toFixed(1).replace('.', ','))
-     + fila('<i class="cm-dot" style="background:var(--op-rg)"></i>RG cobra de media al mes', eur(Number(ef.rg || 0) / mesesEf))
-     + fila('<i class="cm-dot" style="background:var(--op-mg)"></i>MG cobra de media al mes', eur(Number(ef.mg || 0) / mesesEf)) + `</details>`;
+  // V15.05 (Daniel 06/12): + Info con TODO lo que se lleva cada uno (su parte del efectivo + sueldos, transferencias, autónomos, suscripciones) por mes, con su gráfica
+  let pd = null; try{ const {data} = await sb.rpc('personal_detalle'); pd = data; }catch(e){}
+  const mvs = (pd && pd.mov) || [];
+  const mesesL = []; { const d = new Date(); for(let i = 5; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); mesesL.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); } }
+  const serie = per => { const m = {}; mesesL.forEach(k => m[k] = 0);
+    mvs.filter(x => x.persona === per).forEach(x => { const k = String(x.fecha).slice(0, 7); if(k in m) m[k] += Number(x.importe || 0); });
+    (ef.docs || []).forEach(d => { const k = String(d.fecha).slice(0, 7); if(!(k in m)) return; const c = Number(d.cobrado || 0); m[k] += per === 'RG' ? (d.reparto === 'RG' ? c : c / 2) : (d.reparto === 'RG' ? 0 : c / 2); });
+    return mesesL.map(k => m[k]); };
+  const barras = (vals, color) => { const mx = Math.max(1, ...vals), W = 320, H = 70, cw = W / vals.length;
+    return `<svg viewBox="0 0 ${W} ${H + 26}" class="cm-chart">` + vals.map((v, i) => { const h = Math.round(v / mx * H); return `<text x="${i * cw + cw / 2}" y="${H - h + 8}" text-anchor="middle">${v ? Math.round(v).toLocaleString('es-ES') : ''}</text><rect x="${i * cw + cw * .2}" y="${H - h + 12}" width="${cw * .6}" height="${Math.max(h, 1)}" rx="3" fill="${color}"/><text x="${i * cw + cw / 2}" y="${H + 24}" text-anchor="middle">${MES_NOM[Number(mesesL[i].slice(5)) - 1].slice(0, 3)}</text>`; }).join('') + `</svg>`; };
+  const bloque = (per, nom, color) => { const v = serie(per), con = v.filter(x => x > 0), med = con.length ? con.reduce((t, x) => t + x, 0) / con.length : 0;
+    const tipos = {}; mvs.filter(x => x.persona === per).forEach(x => tipos[x.tipo] = (tipos[x.tipo] || 0) + Number(x.importe || 0));
+    return `<div class="cm-tile-t" style="margin-top:8px;"><i class="cm-dot" style="background:${color};margin-left:0"></i>${nom} <span>su parte del efectivo + lo que recibe del banco · últimos 6 meses</span></div>` + barras(v, color)
+      + fila(nom + ' recibe de media al mes', eur(med)) + fila('Su parte del efectivo', eur(per === 'RG' ? ef.rg : ef.mg))
+      + Object.entries(tipos).map(([t, x]) => fila(t + ' (banco)', eur(x))).join(''); };
+  p += `<details class="cm-det"><summary>+ Info</summary>` + bloque('RG', 'RG', 'var(--op-rg)') + bloque('MG', 'MG', 'var(--op-mg)')
+     + (mvs.some(x => x.persona === 'SIN') ? `<div class="cm-mini" style="margin-top:6px;">Retiradas y gastos personales sin persona asignada: ${eur(mvs.filter(x => x.persona === 'SIN').reduce((t, x) => t + Number(x.importe || 0), 0))} (no cuentan en ninguno)</div>` : '') + `</details>`;
   if((ef.docs || []).length) p += `<details class="cm-det"><summary>De qué trabajos sale (${ef.docs.length})</summary>` + ef.docs.map(d => `<div class="cm-doc"><div class="cm-doc-t"><span>${escHtml(d.numero)} · ${escHtml(d.cliente)}</span><b>${eur(d.cobrado)}</b></div><div class="cm-doc-s"><span>Cobrado el ${fd(d.fecha)}</span>${etq(d.reparto)}</div></div>`).join('') + `</details>`;
   p += `</div>`;
   const debe = Number(dn.debe || 0);
   p += `<div class="cm-tile"><div class="cm-tile-t">Deuda Dani <span>desde el último cierre: nómina de octubre (13/11)</span></div>`
      + fila(debe >= 0 ? 'Dani nos debe' : 'Le debemos a Dani', eur(Math.abs(debe)), debe >= 0 ? 'n-pos' : 'n-neg')
-     + fila('Días trabajados (DG)', String(dn.dias || 0)) + fila('Le corresponde (100 €/día)', eur(dn.devengado)) + fila('Pagado', eur(dn.pagado)) + `</div>`;
+     + fila('Días trabajados (DG)', String(dn.dias || 0)) + fila('Le corresponde (100 €/día)', eur(dn.devengado)) + fila('Pagado', eur(dn.pagado));
+  { const dd = (pd && pd.dani) || {}, ot = dd.otros || {};   // V15.05 (Daniel 06/12): + Info con todo desde el primer día
+    p += `<details class="cm-det"><summary>+ Info</summary><div class="cm-mini">Todo desde su primer día (${fd(dd.primer_dia)})</div>`
+      + fila('Días totales trabajados', String(dd.dias_total || 0)) + fila('Días a 100 €', String(dd.dias_100 || 0))
+      + (dd.dias_otra || []).map(x => fila(`Días pagados a ${eur(x.tarifa)} (${fd(x.fecha)})`, String(x.dias))).join('')
+      + fila('Le correspondía por días', eur(dd.devengado)) + fila('Pagado en total por días', eur(dd.pagado_dias))
+      + Object.entries(ot).map(([t, x]) => fila('Pagado en ' + t.toLowerCase(), eur(x))).join('')
+      + fila('<b>Pagado en total</b>', eur(dd.pagado_total)) + fila('Seguridad Social (la paga la empresa)', eur(dd.ss_empresa)) + `</details>`; }
+  p += `</div>`;
   bp.innerHTML = p;
 }
 async function pgCargar(){
