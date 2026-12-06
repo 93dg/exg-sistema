@@ -5351,6 +5351,13 @@ html.visor-abierto body #report-bug-btn{bottom:calc(env(safe-area-inset-bottom,0
 .cm-det-in>summary{color:inherit;font-weight:inherit;padding:0;list-style:none;}
 .cm-det-in>summary::-webkit-details-marker{display:none;}
 .cm-det-in>summary .cm-row>span:first-child{color:var(--orange);font-weight:700;}
+
+/* V15.10 (Daniel 06/12): todo desglosable y nunca más de 2 líneas de texto */
+.cm-desg{padding:2px 0 6px 10px;border-left:2px solid var(--orange-soft);margin:0 0 4px 2px;}
+.cm-sub{font-size:12px;font-weight:800;color:var(--ink-soft);margin:6px 0 2px;}
+.cm-det-in>summary .cm-row>span:first-child{color:var(--orange);font-weight:700;}
+.cm-tile-t span,.cm-mini,.cm-doc-s>span,.cm-doc-t>span,.cm-row>span:first-child,.cm-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.cm-row>span:first-child{display:-webkit-box;}
 </style>
 </head>
 <body>
@@ -5374,12 +5381,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.09" defer></script>
-<script src="costes/norm.js?v=V15.09" defer></script>
-<script src="ajustes/calc.js?v=V15.09" defer></script>
-<script src="tiempo/tiempo.js?v=V15.09" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.10" defer></script>
+<script src="costes/norm.js?v=V15.10" defer></script>
+<script src="ajustes/calc.js?v=V15.10" defer></script>
+<script src="tiempo/tiempo.js?v=V15.10" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.09</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.10</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5528,7 +5535,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.09</div>
+        <div class="sub" id="version-badge">V15.10</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15125,78 +15132,107 @@ function pgHasta(p){ const h = new Date(); if(p === 'trim'){ const f = new Date(
 // Todo sale de la función resumen_control_mes de la base.
 const MES_NOM = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 async function ccMesCargar(){
-  // V15.01 (Daniel 06/12: «moderno pero optimizando el espacio, sin tanto scroll»): cifras en filas compactas y gráfica de 12 meses; RG azul, MG morado
+  // V15.10 (Daniel 06/12: «todo es clicable, todo es desglosable» y «no más de 2 líneas»): cada cifra se toca y enseña de dónde sale (movimientos, albaranes, días) con fecha e importe.
+  // Regla del sistema: en esta función solo se usa filaD (fila con su desglose); lint_diseno.py bloquea el deploy si aparece una fila sin desglose.
   const bm = document.getElementById('mes-lista'), bp = document.getElementById('personal-lista'); if(!bm || !bp || !sb) return;
-  const eur = v => formatMoneda(Number(v || 0));
-  let r = null, saldo = null;
+  const eur = v => formatMoneda(Number(v || 0)), fd = iso => String(iso || '').slice(0, 10).split('-').reverse().join('/');
+  const item = (t, v, s, extra) => `<div class="cm-doc"><div class="cm-doc-t"><span>${t}</span><b>${v}</b></div>${s || extra ? `<div class="cm-doc-s"><span>${s || ''}</span>${extra || ''}</div>` : ''}</div>`;
+  const filaD = (l, v, det, cls, chipH) => `<details class="cm-det cm-det-in"><summary><div class="cm-row"><span>${l}</span><span class="cm-row-v">${chipH || ''}<b class="${cls || ''}">${v}</b></span></div></summary><div class="cm-desg">${det || '<div class="cm-mini">Sin movimientos</div>'}</div></details>`;
+  const movs = (arr, signo) => (arr || []).map(m => item(fd(m.fecha), eur(m.importe), escHtml(m.texto || m.nota || ''))).join('');
+  let r = null, saldo = null, saldoF = '', dm = null;
   try{ const {data, error} = await sb.rpc('resumen_control_mes', {p_meses: 12}); if(error) throw error; r = data; }catch(e){ bm.innerHTML = bp.innerHTML = '<div class="s" style="color:var(--ink-soft);">No se pudo cargar</div>'; return; }
+  const mesAct = new Date().toISOString().slice(0, 7);
+  const detalle = async mes => { try{ const {data} = await sb.rpc('detalle_mes', {p_mes: mes}); return data || {}; }catch(e){ return {}; } };
+  dm = await detalle(mesAct);
   try{ const {data: a} = await sb.from('sistema').select('data').eq('tipo', 'alerta_banco').not('data->>saldo', 'is', null).order('data->>ts', {ascending: false}).limit(1);
-       const {data: f} = await sb.from('movimientos_banco').select('fecha, saldo').not('saldo', 'is', null).order('fecha', {ascending: false}).order('orden', {ascending: true}).limit(1);
-       const av = a && a[0] && a[0].data, fin = f && f[0]; saldo = av && (!fin || String(av.ts).slice(0, 10) >= fin.fecha) ? av.saldo : (fin ? fin.saldo : null); }catch(e){}
+       const av = a && a[0] && a[0].data, fin = dm.saldo; if(av && (!fin || String(av.ts).slice(0, 10) >= fin.fecha)){ saldo = av.saldo; saldoF = 'Aviso del banco del ' + fd(av.ts); } else if(fin){ saldo = fin.saldo; saldoF = 'Último movimiento del banco: ' + fd(fin.fecha) + ' · ' + escHtml(fin.texto || ''); } }catch(e){}
   const meses = (r && r.meses) || [], act = meses[0] || {};
   const conDatos = meses.slice(1).filter(m => Number(m.ingresos || 0) || Number(m.gastos || 0)), prev = conDatos.slice(0, 3);
   const media = k => prev.length ? prev.reduce((t, m) => t + Number(m[k] || 0), 0) / prev.length : 0;
   const nomMes = m => { const [y, mm] = String(m.mes).split('-'); return MES_NOM[Number(mm) - 1] + (y !== String(new Date().getFullYear()) ? ' ' + y : ''); };
   const res = m => Number(m.ingresos || 0) - Number(m.gastos || 0);
   const chip = (v, ref, buenoSiSube) => { if(!ref) return ''; const pc = Math.round((v - ref) / Math.abs(ref) * 100); const bien = buenoSiSube ? pc >= 0 : pc <= 0; return `<span class="cm-chip ${bien ? 'ok' : 'ko'}">${pc > 0 ? '+' : ''}${pc}%</span>`; };
-  const fila = (l, v, cls, extra) => `<div class="cm-row"><span>${l}</span><span class="cm-row-v">${extra || ''}<b class="${cls || ''}">${v}</b></span></div>`;
-  let h = saldo != null ? `<div class="cm-hero"><span class="cm-lbl">Dinero en cuenta</span><span class="cm-big">${eur(saldo)}</span></div>` : '';
-  h += `<div class="cm-tile"><div class="cm-tile-t">${nomMes(act)} <span>en curso · % frente a la media de los ${prev.length} meses anteriores</span></div>`
-     + fila('Ingresos cobrados', eur(act.ingresos), 'n-pos', chip(Number(act.ingresos || 0), media('ingresos'), true))
-     + `<div class="cm-mini">Banco ${eur(act.ingresos_banco)} · efectivo ${eur(act.ingresos_efectivo)}</div>`
-     + fila('Gastos sin personal', eur(act.gastos), 'n-neg', chip(Number(act.gastos || 0), media('gastos'), false))
-     + fila('Resultado', eur(res(act)), res(act) >= 0 ? 'n-pos' : 'n-neg', chip(res(act), media('ingresos') - media('gastos'), true)) + `</div>`;
-  // gráfica de los últimos 12 meses: ingresos (verde) y gastos sin personal (rojo); al tocar una columna se ven sus cifras
+  const mediaDet = k => prev.map(m => item(nomMes(m), eur(k === 'res' ? res(m) : m[k]))).join('');
+  const filasMes = (m, d, conChip) => {
+    const ing = `<div class="cm-sub">Banco · ${eur(m.ingresos_banco)}</div>` + movs(d.banco) + `<div class="cm-sub">Efectivo · ${eur(m.ingresos_efectivo)}</div>` + movs(d.efectivo);
+    return filaD('Ingresos cobrados', eur(m.ingresos), ing + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('ingresos'))}</div>` + mediaDet('ingresos') : ''), 'n-pos', conChip ? chip(Number(m.ingresos || 0), media('ingresos'), true) : '')
+      + filaD('Gastos sin personal', eur(m.gastos), movs(d.gastos) + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('gastos'))}</div>` + mediaDet('gastos') : ''), 'n-neg', conChip ? chip(Number(m.gastos || 0), media('gastos'), false) : '')
+      + filaD('Resultado', eur(res(m)), item('Ingresos cobrados', eur(m.ingresos)) + item('Gastos sin personal', '− ' + eur(m.gastos)) + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('ingresos') - media('gastos'))}</div>` + mediaDet('res') : ''), res(m) >= 0 ? 'n-pos' : 'n-neg', conChip ? chip(res(m), media('ingresos') - media('gastos'), true) : ''); };
+  let h = saldo != null ? `<div class="cm-hero"><span class="cm-lbl">Dinero en cuenta</span><span class="cm-big">${eur(saldo)}</span></div><div class="cm-mini" style="margin:-6px 4px 8px;">${saldoF}</div>` : '';
+  h += `<div class="cm-tile"><div class="cm-tile-t">${nomMes(act)} <span>En curso · % frente a la media de ${prev.length} meses</span></div>` + filasMes(act, dm, true) + `</div>`;
   const doce = meses.slice().reverse(), mx = Math.max(1, ...doce.map(m => Math.max(Number(m.ingresos || 0), Number(m.gastos || 0))));
   const W = 340, H = 130, cw = W / doce.length, bw = Math.max(4, cw / 2 - 4);
   const svg = `<svg viewBox="0 0 ${W} ${H + 16}" class="cm-chart">` + doce.map((m, i) => { const x = i * cw + (cw - bw * 2 - 2) / 2, hi = Math.round(Number(m.ingresos || 0) / mx * H), hg = Math.round(Number(m.gastos || 0) / mx * H);
       return `<g class="cm-col" data-i="${i}"><rect x="${i * cw}" y="0" width="${cw}" height="${H + 16}" fill="transparent"/><rect x="${x}" y="${H - hi}" width="${bw}" height="${Math.max(hi, 1)}" rx="2" fill="var(--green)"/><rect x="${x + bw + 2}" y="${H - hg}" width="${bw}" height="${Math.max(hg, 1)}" rx="2" fill="var(--red)"/><text x="${i * cw + cw / 2}" y="${H + 12}" text-anchor="middle">${MES_NOM[Number(String(m.mes).slice(5, 7)) - 1].slice(0, 3)}</text></g>`; }).join('') + `</svg>`;
-  h += `<div class="cm-tile"><div class="cm-tile-t">Últimos 12 meses <span><i class="cm-dot" style="background:var(--green)"></i>Ingresos <i class="cm-dot" style="background:var(--red)"></i>Gastos sin personal</span></div>${svg}<div class="cm-chart-sel" id="cm-chart-sel"></div></div>`;
+  h += `<div class="cm-tile"><div class="cm-tile-t">Últimos 12 meses <span><i class="cm-dot" style="background:var(--green)"></i>Ingresos <i class="cm-dot" style="background:var(--red)"></i>Gastos sin personal · toca un mes</span></div>${svg}<div id="cm-chart-sel"></div></div>`;
   bm.innerHTML = h;
   const sel = document.getElementById('cm-chart-sel');
-  const ver = i => { const m = doce[i]; if(!m || !sel) return; sel.innerHTML = `<b>${nomMes(m)}</b> · ingresos <b class="n-pos">${eur(m.ingresos)}</b> · gastos <b class="n-neg">${eur(m.gastos)}</b> · resultado <b class="${res(m) >= 0 ? 'n-pos' : 'n-neg'}">${eur(res(m))}</b>`;
-    bm.querySelectorAll('.cm-col').forEach(g => g.classList.toggle('on', Number(g.dataset.i) === i)); };
+  const ver = async i => { const m = doce[i]; if(!m || !sel) return; bm.querySelectorAll('.cm-col').forEach(g => g.classList.toggle('on', Number(g.dataset.i) === i));
+    sel.innerHTML = `<div class="cm-sub">${nomMes(m)}</div><div class="cm-mini">Cargando…</div>`; const d = await detalle(String(m.mes)); sel.innerHTML = `<div class="cm-sub">${nomMes(m)}</div>` + filasMes(m, d, false); };
   bm.querySelectorAll('.cm-col').forEach(g => g.addEventListener('click', () => ver(Number(g.dataset.i))));
   ver(doce.length - 2 >= 0 ? doce.length - 2 : 0);
-  const ef = (r && r.efectivo) || {}, dn = (r && r.dani) || {};
-  const fd = iso => String(iso || '').split('-').reverse().join('/');
+
+  // ===== Efectivo y personal =====
+  const ef = (r && r.efectivo) || {}, dn = (r && r.dani) || {}, docs = ef.docs || [];
   const mgPend = Math.max(0, Number(ef.mg || 0) - Number(ef.entregado_mg || 0)), tot = Number(ef.rg || 0) + Number(ef.mg || 0) || 1;
   const etq = rep => rep === 'RG' ? `<span class="cm-op rg">100% RG</span>` : `<span class="cm-op rg">50% RG</span><span class="cm-op mg">50% MG</span>`;
-  let p = `<div class="cm-hero"><span class="cm-lbl">RG tiene que darle a MG</span><span class="cm-big">${eur(mgPend)}</span></div>`;
-  p += `<div class="cm-tile"><div class="cm-tile-t">Efectivo por repartir <span>cobrado en efectivo desde el ${fd(ef.desde)}</span></div>` + fila('Lo tiene RG (total a repartir)', eur(ef.total)) + ((ef.docs || []).length ? `<details class="cm-det"><summary>Trabajos cobrados en efectivo (${ef.docs.length})</summary>` + ef.docs.map(d => `<div class="cm-doc"><div class="cm-doc-t"><span>${escHtml(d.numero)} · ${escHtml(d.cliente)}</span><b>${eur(d.cobrado)}</b></div><div class="cm-doc-s"><span>Cobrado el ${fd(d.fecha)}</span>${etq(d.reparto)}</div></div>`).join('') + `</details>` : '') + `<div class="cm-split"><i class="rg" style="width:${Math.round(Number(ef.rg || 0) / tot * 100)}%"></i><i class="mg" style="width:${Math.round(Number(ef.mg || 0) / tot * 100)}%"></i></div>`
-     + fila('<i class="cm-dot" style="background:var(--op-rg)"></i>Le corresponde a RG', eur(ef.rg)) + fila('<i class="cm-dot" style="background:var(--op-mg)"></i>Le corresponde a MG', eur(ef.mg))
-     + (Number(ef.entregado_mg || 0) > 0 ? fila('Ya entregado a MG', eur(ef.entregado_mg)) : '');
-  // V15.05 (Daniel 06/12): + Info con TODO lo que se lleva cada uno (su parte del efectivo + sueldos, transferencias, autónomos, suscripciones) por mes, con su gráfica
+  const parte = (d, per) => { const c = Number(d.cobrado || 0); return per === 'RG' ? (d.reparto === 'RG' ? c : c / 2) : (d.reparto === 'RG' ? 0 : c / 2); };
+  const docsDe = per => docs.filter(d => parte(d, per) > 0).map(d => item(escHtml(d.numero) + ' · ' + escHtml(d.cliente), eur(parte(d, per)), 'Cobrado el ' + fd(d.fecha) + ' · total ' + eur(d.cobrado), etq(d.reparto))).join('');
   let pd = null; try{ const {data} = await sb.rpc('personal_detalle'); pd = data; }catch(e){}
   const mvs = (pd && pd.mov) || [];
-  let entregasMg = []; try{ const {data: em} = await sb.from('sistema').select('data').eq('tipo', 'entrega_efectivo_mg'); entregasMg = (em || []).map(r => r.data || {}); }catch(e){}
+  let entregasMg = []; try{ const {data: em} = await sb.from('sistema').select('data').eq('tipo', 'entrega_efectivo_mg'); entregasMg = (em || []).map(x => x.data || {}); }catch(e){}
+  const entregasDet = entregasMg.map(e => item(fd(e.fecha), eur(e.importe), escHtml(e.nota || 'Entrega de RG a MG'))).join('');
+  let p = `<div class="cm-hero"><span class="cm-lbl">RG tiene que darle a MG</span><span class="cm-big">${eur(mgPend)}</span></div>`;
+  p += `<div class="cm-tile"><div class="cm-tile-t">Efectivo por repartir <span>Cobrado en efectivo desde el ${fd(ef.desde)}</span></div>`
+     + filaD('Lo tiene RG (total a repartir)', eur(ef.total), docs.map(d => item(escHtml(d.numero) + ' · ' + escHtml(d.cliente), eur(d.cobrado), 'Cobrado el ' + fd(d.fecha), etq(d.reparto))).join(''))
+     + `<div class="cm-split"><i class="rg" style="width:${Math.round(Number(ef.rg || 0) / tot * 100)}%"></i><i class="mg" style="width:${Math.round(Number(ef.mg || 0) / tot * 100)}%"></i></div>`
+     + filaD('<i class="cm-dot" style="background:var(--op-rg)"></i>Le corresponde a RG', eur(ef.rg), docsDe('RG'))
+     + filaD('<i class="cm-dot" style="background:var(--op-mg)"></i>Le corresponde a MG', eur(ef.mg), docsDe('MG'))
+     + filaD('Ya entregado a MG', eur(ef.entregado_mg), entregasDet)
+     + filaD('Pendiente de darle a MG', eur(mgPend), item('Le corresponde a MG', eur(ef.mg)) + item('Ya entregado', '− ' + eur(ef.entregado_mg)));
   const mesesL = []; { const d = new Date(); for(let i = 5; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); mesesL.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); } }
   const serie = per => { const m = {}; mesesL.forEach(k => m[k] = 0);
     mvs.filter(x => x.persona === per).forEach(x => { const k = String(x.fecha).slice(0, 7); if(k in m) m[k] += Number(x.importe || 0); });
-    if(per === 'MG') entregasMg.forEach(e => { const k = String(e.fecha || '').slice(0, 7); if(k in m) m[k] += Number(e.importe || 0); });   // V15.09 (Daniel 06/12): a MG solo cuenta el efectivo que RG ya le ha dado
-    if(per === 'RG') (ef.docs || []).forEach(d => { const k = String(d.fecha).slice(0, 7); if(!(k in m)) return; const c = Number(d.cobrado || 0); m[k] += per === 'RG' ? (d.reparto === 'RG' ? c : c / 2) : (d.reparto === 'RG' ? 0 : c / 2); });
+    if(per === 'MG') entregasMg.forEach(e => { const k = String(e.fecha || '').slice(0, 7); if(k in m) m[k] += Number(e.importe || 0); });   // a MG solo cuenta el efectivo que RG ya le ha dado
+    if(per === 'RG') docs.forEach(d => { const k = String(d.fecha).slice(0, 7); if(k in m) m[k] += parte(d, 'RG'); });
     return mesesL.map(k => m[k]); };
-  const barras = (vals, color) => { const mx = Math.max(1, ...vals), W = 320, H = 70, cw = W / vals.length;
-    return `<svg viewBox="0 0 ${W} ${H + 26}" class="cm-chart">` + vals.map((v, i) => { const h = Math.round(v / mx * H); return `<text x="${i * cw + cw / 2}" y="${H - h + 8}" text-anchor="middle">${v ? Math.round(v).toLocaleString('es-ES') : ''}</text><rect x="${i * cw + cw * .2}" y="${H - h + 12}" width="${cw * .6}" height="${Math.max(h, 1)}" rx="3" fill="${color}"/><text x="${i * cw + cw / 2}" y="${H + 24}" text-anchor="middle">${MES_NOM[Number(mesesL[i].slice(5)) - 1].slice(0, 3)}</text>`; }).join('') + `</svg>`; };
-  const bloque = (per, nom, color) => { const v = serie(per), con = v.filter(x => x > 0), med = con.length ? con.reduce((t, x) => t + x, 0) / con.length : 0;
-    const tipos = {}; mvs.filter(x => x.persona === per).forEach(x => tipos[x.tipo] = (tipos[x.tipo] || 0) + Number(x.importe || 0));
-    return `<div class="cm-tile-t" style="margin-top:8px;"><i class="cm-dot" style="background:${color};margin-left:0"></i>${nom} <span>${per === 'RG' ? 'su parte del efectivo' : 'el efectivo que ya le ha dado RG'} + lo que recibe del banco · últimos 6 meses</span></div>` + barras(v, color)
-      + fila(nom + ' recibe de media al mes', eur(med)) + (per === 'RG' ? fila('Su parte del efectivo', eur(ef.rg)) : fila('Efectivo recibido de RG', eur(ef.entregado_mg)) + `<div class="cm-mini">Pendiente de recibir: ${eur(mgPend)} (no cuenta hasta que se lo dé RG)</div>`)
-      + Object.entries(tipos).map(([t, x]) => `<details class="cm-det cm-det-in"><summary>${fila(t, eur(x))}</summary>` + mvs.filter(m => m.persona === per && m.tipo === t).map(m => `<div class="cm-doc"><div class="cm-doc-t"><span>Banco · ${fd(m.fecha)}</span><b>${eur(m.importe)}</b></div><div class="cm-doc-s"><span>${escHtml(m.nota || '')}</span></div></div>`).join('') + `</details>`).join(''); };
-  p += `<details class="cm-det"><summary>+ Info</summary>` + bloque('RG', 'RG', 'var(--op-rg)') + bloque('MG', 'MG', 'var(--op-mg)')
-     + (mvs.some(x => x.persona === 'SIN') ? `<div class="cm-mini" style="margin-top:6px;">Retiradas y gastos personales sin persona asignada: ${eur(mvs.filter(x => x.persona === 'SIN').reduce((t, x) => t + Number(x.importe || 0), 0))} (no cuentan en ninguno)</div>` : '') + `</details>`;
+  const nomL = k => MES_NOM[Number(k.slice(5)) - 1];
+  const barras = (vals, color) => { const mx2 = Math.max(1, ...vals), W2 = 320, H2 = 70, c2 = W2 / vals.length;
+    return `<svg viewBox="0 0 ${W2} ${H2 + 26}" class="cm-chart">` + vals.map((v, i) => { const hh = Math.round(v / mx2 * H2); return `<text x="${i * c2 + c2 / 2}" y="${H2 - hh + 8}" text-anchor="middle">${v ? Math.round(v).toLocaleString('es-ES') : ''}</text><rect x="${i * c2 + c2 * .2}" y="${H2 - hh + 12}" width="${c2 * .6}" height="${Math.max(hh, 1)}" rx="3" fill="${color}"/><text x="${i * c2 + c2 / 2}" y="${H2 + 24}" text-anchor="middle">${nomL(mesesL[i]).slice(0, 3)}</text>`; }).join('') + `</svg>`; };
+  const movsP = arr => arr.map(m => item('Banco · ' + fd(m.fecha), eur(m.importe), escHtml(m.nota || ''))).join('');
+  const bloque = (per, color) => { const v = serie(per), con = v.filter(x => x > 0), med = con.length ? con.reduce((t, x) => t + x, 0) / con.length : 0;
+    const tipos = {}; mvs.filter(x => x.persona === per).forEach(x => (tipos[x.tipo] = tipos[x.tipo] || []).push(x));
+    return `<div class="cm-tile-t" style="margin-top:8px;"><i class="cm-dot" style="background:${color};margin-left:0"></i>${per} <span>${per === 'RG' ? 'Su parte del efectivo' : 'Efectivo ya recibido de RG'} + banco · 6 meses</span></div>` + barras(v, color)
+      + filaD(per + ' recibe de media al mes', eur(med), mesesL.map((k, i) => item(nomL(k), eur(v[i]))).join('') + `<div class="cm-mini">Media de los meses con importe (${con.length})</div>`)
+      + (per === 'RG' ? filaD('Su parte del efectivo', eur(ef.rg), docsDe('RG')) : filaD('Efectivo recibido de RG', eur(ef.entregado_mg), entregasDet) + filaD('Pendiente de recibir (no cuenta)', eur(mgPend), docsDe('MG')))
+      + Object.entries(tipos).map(([t, arr]) => filaD(t, eur(arr.reduce((s, x) => s + Number(x.importe || 0), 0)), movsP(arr))).join(''); };
+  const sinP = mvs.filter(x => x.persona === 'SIN'), pend = mvs.filter(x => x.persona === 'PEND'), suma = arr => arr.reduce((t, x) => t + Number(x.importe || 0), 0);
+  p += `<details class="cm-det"><summary>+ Info</summary>` + bloque('RG', 'var(--op-rg)') + bloque('MG', 'var(--op-mg)')
+     + (sinP.length ? filaD('Sin persona asignada (no cuenta)', eur(suma(sinP)), movsP(sinP)) : '')
+     + (pend.length ? filaD('Pendiente de aclarar (no cuenta)', eur(suma(pend)), movsP(pend)) : '') + `</details>`;
   p += `</div>`;
+
+  // ===== Deuda Dani =====
+  const dd = (pd && pd.dani) || {}, ot = dd.otros || {}, lista = dd.lista || [], dgMov = mvs.filter(x => x.persona === 'DG');
+  const diaTxt = x => /^\d{4}-\d{2}-\d{2}$/.test(x.cuando) ? fd(x.cuando) : escHtml(x.cuando);
+  const diasDet = arr => arr.map(x => item(diaTxt(x), `${x.dias} ${x.dias === 1 ? 'día' : 'días'} · ${eur(x.dias * x.tarifa)}`, x.pago ? 'Pagado en efectivo el ' + fd(x.pago) : 'Albarán ' + escHtml(x.fuente))).join('');
+  const desde = String(dn.desde || '2026-11-01'), listaDesde = lista.filter(x => !x.pago && x.cuando >= desde), pagosDesde = dgMov.filter(x => x.tipo === 'Días' && String(x.fecha) >= desde);
   const debe = Number(dn.debe || 0);
-  p += `<div class="cm-tile"><div class="cm-tile-t">Deuda Dani <span>desde el último cierre: nómina de octubre (13/11)</span></div>`
-     + fila(debe >= 0 ? 'Dani nos debe' : 'Le debemos a Dani', eur(Math.abs(debe)), debe >= 0 ? 'n-pos' : 'n-neg')
-     + fila('Días trabajados (DG)', String(dn.dias || 0)) + fila('Le corresponde (100 €/día)', eur(dn.devengado)) + fila('Pagado', eur(dn.pagado));
-  { const dd = (pd && pd.dani) || {}, ot = dd.otros || {};   // V15.05 (Daniel 06/12): + Info con todo desde el primer día
-    p += `<details class="cm-det"><summary>+ Info</summary><div class="cm-mini">Todo desde su primer día (${fd(dd.primer_dia)}). Toca los días para ver la lista</div>` + `<div class="cm-tile-t" style="margin-top:6px;">Pagado a Dani por mes <span>días, gasolina y en especie · últimos 6 meses</span></div>` + barras(serie('DG'), 'var(--op-dg)')
-      + `<details class="cm-det cm-det-in"><summary>${fila('Días totales trabajados', String(dd.dias_total || 0))}</summary>` + (dd.lista || []).map(x => `<div class="cm-doc"><div class="cm-doc-t"><span>${/^\d{4}-\d{2}-\d{2}$/.test(x.cuando) ? fd(x.cuando) : escHtml(x.cuando)}</span><b>${x.dias} ${x.dias === 1 ? 'día' : 'días'} · ${eur(x.dias * x.tarifa)}</b></div><div class="cm-doc-s"><span>${x.pago ? 'Pagado en efectivo el ' + fd(x.pago) : 'Albarán ' + escHtml(x.fuente)}</span></div></div>`).join('') + `</details>` + fila('Días a 100 €', String(dd.dias_100 || 0))
-      + (dd.dias_otra || []).map(x => fila(`Días pagados a ${eur(x.tarifa)} (${fd(x.fecha)})`, String(x.dias))).join('')
-      + fila('Le correspondía por días', eur(dd.devengado)) + fila('Pagado en total por días', eur(dd.pagado_dias))
-      + Object.entries(ot).map(([t, x]) => fila('Pagado en ' + t.toLowerCase(), eur(x))).join('')
-      + fila('<b>Pagado en total</b>', eur(dd.pagado_total)) + fila('Seguridad Social (la paga la empresa)', eur(dd.ss_empresa)) + `</details>`; }
+  p += `<div class="cm-tile"><div class="cm-tile-t">Deuda Dani <span>Desde el último cierre: nómina de octubre (13/11)</span></div>`
+     + filaD(debe >= 0 ? 'Dani nos debe' : 'Le debemos a Dani', eur(Math.abs(debe)), item('Pagado', eur(dn.pagado)) + item('Le corresponde', '− ' + eur(dn.devengado)), debe >= 0 ? 'n-pos' : 'n-neg')
+     + filaD('Días trabajados (DG)', String(dn.dias || 0), diasDet(listaDesde))
+     + filaD('Le corresponde (100 €/día)', eur(dn.devengado), item(`${dn.dias || 0} días × 100 €`, eur(dn.devengado)))
+     + filaD('Pagado', eur(dn.pagado), movsP(pagosDesde));
+  p += `<details class="cm-det"><summary>+ Info</summary><div class="cm-mini">Todo desde su primer día (${fd(dd.primer_dia)})</div>`
+     + `<div class="cm-tile-t" style="margin-top:6px;">Pagado a Dani por mes <span>Días, gasolina y en especie · 6 meses</span></div>` + barras(serie('DG'), 'var(--op-dg)')
+     + filaD('Días totales trabajados', String(dd.dias_total || 0), diasDet(lista))
+     + filaD('Días a 100 €', String(dd.dias_100 || 0), diasDet(lista.filter(x => Number(x.tarifa) === 100)))
+     + (dd.dias_otra || []).map(x => filaD(`Días pagados a ${eur(x.tarifa)}`, String(x.dias), item(diaTxt({cuando: x.fechas || x.fecha}), eur(x.dias * x.tarifa), escHtml(x.fuente || '')))).join('')
+     + filaD('Le correspondía por días', eur(dd.devengado), diasDet(lista))
+     + filaD('Pagado en total por días', eur(dd.pagado_dias), movsP(dgMov.filter(x => x.tipo === 'Días')))
+     + Object.keys(ot).map(t => filaD((/^en /i.test(t) ? 'Pagado ' : 'Pagado en ') + t.toLowerCase(), eur(ot[t]), movsP(dgMov.filter(x => x.tipo === t)))).join('')
+     + filaD('<b>Pagado en total</b>', eur(dd.pagado_total), movsP(dgMov))
+     + filaD('Seguridad Social (la paga la empresa)', eur(dd.ss_empresa), movsP(mvs.filter(x => x.persona === 'SS'))) + `</details>`;
   p += `</div>`;
   bp.innerHTML = p;
 }

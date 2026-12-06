@@ -72,8 +72,22 @@ def hoja_movil():
     return [] if ok else [{'f': 'index.html', 'regla': 'hoja-movil', 'txt': 'falta la hoja deslizante de las fichas en el móvil'}]
 DESC['hoja-movil'] = 'Fichas en el móvil: hoja deslizante por encima de la barra de abajo, nada tapado (Daniel 25/10)'
 DESC['nombre-fila-plegada'] = 'Fila plegada: el nombre del cliente en una línea con la letra ajustada para verse entero y solo su texto abre la ficha (reporte 0768ff66)'
+
+def control_desglosable():
+    # 06/12/2026 (Daniel: «todo es clicable, todo es desglosable» y «no más de 2 líneas»): en Control (ccMesCargar)
+    # toda cifra se pinta con filaD (fila + su desglose); se prohíbe la fila suelta y los textos largos sin recortar a 2 líneas
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    m = re.search(r'async function ccMesCargar\(\)\{(.*?)\n\}\n', t, re.S)
+    if not m: return [{'f': 'index.html', 'regla': 'dato-sin-desglose', 'txt': 'no se encuentra ccMesCargar'}]
+    cuerpo = re.sub(r'//[^\n]*', '', m.group(1))
+    for x in re.finditer(r'(?<![\w.])fila\(', cuerpo): out.append({'f': 'index.html', 'regla': 'dato-sin-desglose', 'txt': cuerpo[x.start():x.start() + 100]})
+    if '-webkit-line-clamp:2' not in t or '.cm-doc-s>span' not in t: out.append({'f': 'index.html', 'regla': 'mas-de-2-lineas', 'txt': 'falta el recorte a 2 líneas de los textos de Control'})
+    for x in re.finditer(r'class="cm-(?:mini|sub)"[^>]*>([^<`$]{110,})', cuerpo): out.append({'f': 'index.html', 'regla': 'mas-de-2-lineas', 'txt': x.group(1)[:100]})
+    return out
+DESC['dato-sin-desglose'] = 'Control: toda cifra se toca y se desglosa (usar filaD con su detalle, nunca una fila suelta) (Daniel 06/12/2026, guía 16)'
+DESC['mas-de-2-lineas'] = 'Ningún texto de más de 2 líneas (recorte a 2 líneas y textos cortos) (norma de Daniel, guía 8)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
