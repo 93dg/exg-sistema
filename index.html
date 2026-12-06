@@ -5374,12 +5374,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.08" defer></script>
-<script src="costes/norm.js?v=V15.08" defer></script>
-<script src="ajustes/calc.js?v=V15.08" defer></script>
-<script src="tiempo/tiempo.js?v=V15.08" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.09" defer></script>
+<script src="costes/norm.js?v=V15.09" defer></script>
+<script src="ajustes/calc.js?v=V15.09" defer></script>
+<script src="tiempo/tiempo.js?v=V15.09" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.08</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.09</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5528,7 +5528,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.08</div>
+        <div class="sub" id="version-badge">V15.09</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15169,17 +15169,19 @@ async function ccMesCargar(){
   // V15.05 (Daniel 06/12): + Info con TODO lo que se lleva cada uno (su parte del efectivo + sueldos, transferencias, autónomos, suscripciones) por mes, con su gráfica
   let pd = null; try{ const {data} = await sb.rpc('personal_detalle'); pd = data; }catch(e){}
   const mvs = (pd && pd.mov) || [];
+  let entregasMg = []; try{ const {data: em} = await sb.from('sistema').select('data').eq('tipo', 'entrega_efectivo_mg'); entregasMg = (em || []).map(r => r.data || {}); }catch(e){}
   const mesesL = []; { const d = new Date(); for(let i = 5; i >= 0; i--){ const x = new Date(d.getFullYear(), d.getMonth() - i, 1); mesesL.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); } }
   const serie = per => { const m = {}; mesesL.forEach(k => m[k] = 0);
     mvs.filter(x => x.persona === per).forEach(x => { const k = String(x.fecha).slice(0, 7); if(k in m) m[k] += Number(x.importe || 0); });
-    if(per === 'RG' || per === 'MG') (ef.docs || []).forEach(d => { const k = String(d.fecha).slice(0, 7); if(!(k in m)) return; const c = Number(d.cobrado || 0); m[k] += per === 'RG' ? (d.reparto === 'RG' ? c : c / 2) : (d.reparto === 'RG' ? 0 : c / 2); });
+    if(per === 'MG') entregasMg.forEach(e => { const k = String(e.fecha || '').slice(0, 7); if(k in m) m[k] += Number(e.importe || 0); });   // V15.09 (Daniel 06/12): a MG solo cuenta el efectivo que RG ya le ha dado
+    if(per === 'RG') (ef.docs || []).forEach(d => { const k = String(d.fecha).slice(0, 7); if(!(k in m)) return; const c = Number(d.cobrado || 0); m[k] += per === 'RG' ? (d.reparto === 'RG' ? c : c / 2) : (d.reparto === 'RG' ? 0 : c / 2); });
     return mesesL.map(k => m[k]); };
   const barras = (vals, color) => { const mx = Math.max(1, ...vals), W = 320, H = 70, cw = W / vals.length;
     return `<svg viewBox="0 0 ${W} ${H + 26}" class="cm-chart">` + vals.map((v, i) => { const h = Math.round(v / mx * H); return `<text x="${i * cw + cw / 2}" y="${H - h + 8}" text-anchor="middle">${v ? Math.round(v).toLocaleString('es-ES') : ''}</text><rect x="${i * cw + cw * .2}" y="${H - h + 12}" width="${cw * .6}" height="${Math.max(h, 1)}" rx="3" fill="${color}"/><text x="${i * cw + cw / 2}" y="${H + 24}" text-anchor="middle">${MES_NOM[Number(mesesL[i].slice(5)) - 1].slice(0, 3)}</text>`; }).join('') + `</svg>`; };
   const bloque = (per, nom, color) => { const v = serie(per), con = v.filter(x => x > 0), med = con.length ? con.reduce((t, x) => t + x, 0) / con.length : 0;
     const tipos = {}; mvs.filter(x => x.persona === per).forEach(x => tipos[x.tipo] = (tipos[x.tipo] || 0) + Number(x.importe || 0));
-    return `<div class="cm-tile-t" style="margin-top:8px;"><i class="cm-dot" style="background:${color};margin-left:0"></i>${nom} <span>su parte del efectivo + lo que recibe del banco · últimos 6 meses</span></div>` + barras(v, color)
-      + fila(nom + ' recibe de media al mes', eur(med)) + fila('Su parte del efectivo', eur(per === 'RG' ? ef.rg : ef.mg))
+    return `<div class="cm-tile-t" style="margin-top:8px;"><i class="cm-dot" style="background:${color};margin-left:0"></i>${nom} <span>${per === 'RG' ? 'su parte del efectivo' : 'el efectivo que ya le ha dado RG'} + lo que recibe del banco · últimos 6 meses</span></div>` + barras(v, color)
+      + fila(nom + ' recibe de media al mes', eur(med)) + (per === 'RG' ? fila('Su parte del efectivo', eur(ef.rg)) : fila('Efectivo recibido de RG', eur(ef.entregado_mg)) + `<div class="cm-mini">Pendiente de recibir: ${eur(mgPend)} (no cuenta hasta que se lo dé RG)</div>`)
       + Object.entries(tipos).map(([t, x]) => `<details class="cm-det cm-det-in"><summary>${fila(t, eur(x))}</summary>` + mvs.filter(m => m.persona === per && m.tipo === t).map(m => `<div class="cm-doc"><div class="cm-doc-t"><span>Banco · ${fd(m.fecha)}</span><b>${eur(m.importe)}</b></div><div class="cm-doc-s"><span>${escHtml(m.nota || '')}</span></div></div>`).join('') + `</details>`).join(''); };
   p += `<details class="cm-det"><summary>+ Info</summary>` + bloque('RG', 'RG', 'var(--op-rg)') + bloque('MG', 'MG', 'var(--op-mg)')
      + (mvs.some(x => x.persona === 'SIN') ? `<div class="cm-mini" style="margin-top:6px;">Retiradas y gastos personales sin persona asignada: ${eur(mvs.filter(x => x.persona === 'SIN').reduce((t, x) => t + Number(x.importe || 0), 0))} (no cuentan en ninguno)</div>` : '') + `</details>`;
