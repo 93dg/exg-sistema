@@ -5297,12 +5297,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V14.93" defer></script>
-<script src="costes/norm.js?v=V14.93" defer></script>
-<script src="ajustes/calc.js?v=V14.93" defer></script>
-<script src="tiempo/tiempo.js?v=V14.93" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V14.94" defer></script>
+<script src="costes/norm.js?v=V14.94" defer></script>
+<script src="ajustes/calc.js?v=V14.94" defer></script>
+<script src="tiempo/tiempo.js?v=V14.94" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.93</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V14.94</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5451,7 +5451,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V14.93</div>
+        <div class="sub" id="version-badge">V14.94</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -31801,6 +31801,7 @@ async function cambiarPagoDocumento(id, v){
   const {data: g, error} = await sb.from('documentos_economicos').update({...upd, cobrado_importe: nuevo}).eq('id', id).select('estado_cobro,cobrado_importe,estado_pago,cobrado_en').single();
   if(error){ mostrarToast('Error: ' + errText(error), 'err'); return; }
   try{ if(nuevo - ya > 0) cobroRegistrar(d, Math.round((nuevo - ya) * 100) / 100, fecha); }catch(e){ console.error(e); }
+  try{ if(nuevo < ya) await cobroQuitarHasta(d, nuevo); }catch(e){ console.error(e); }
   if(g) Object.assign(d, {cobrado_importe: Number(g.cobrado_importe || 0), estado_cobro: g.estado_cobro, estado_pago: g.estado_pago, cobrado_en: g.cobrado_en});
   if(upd.estado_entrega) d.estado_entrega = upd.estado_entrega;
   tbAlHistorialSiCobrado(id);
@@ -34062,6 +34063,19 @@ function docPagadoHtml(d){ const pa = docPagadoAntes(d); if(!pa) return ''; let 
 function docPagadoDecorar(){ document.querySelectorAll('.factura-card-movil[data-doc-id] .cc-fc-pag').forEach(sm => { const d = documentosRealesById[sm.closest('[data-doc-id]').dataset.docId]; if(d){ const t = docPagadoHtml(d); if(t) sm.outerHTML = t; } }); }
 // V13.31: lo pagado de un documento, cada pago con su fecha (lo que no tenga registro con fecha sale como un pago sin fecha)
 function pagosDoc(id){ const d = documentosRealesById[id] || {}, l = (_cobrosDoc[id] || []).filter(x => Number(x.importe) > 0).map(x => ({fecha: x.fecha, importe: Number(x.importe), enB: !!x.en_b})); const reg = l.reduce((a, x) => a + x.importe, 0), cob = Number(d.cobrado_importe != null ? d.cobrado_importe : d.cobrado) || 0; if(cob - reg > 0.005) l.unshift({fecha: '', importe: Math.round((cob - reg) * 100) / 100, enB: false}); return {lista: l, total: Math.max(cob, reg), enB: l.filter(x => x.enB).reduce((a, x) => a + x.importe, 0)}; }
+// V14.94 (Daniel 06/12: «si lo desmarco de cobrado se debe quitar»): al bajar lo cobrado (desmarcar o menos cobrado) se borran los cobros apuntados,
+// del más reciente al más antiguo, hasta que lo apuntado no pase de lo cobrado. Así un cobro desmarcado ya no cuenta en Control.
+async function cobroQuitarHasta(doc, nuevo){
+  if(!doc || !sb) return;
+  try{
+    const {data} = await sb.from('sistema').select('id,data').eq('tipo', 'cobro_doc').eq('data->>doc_id', String(doc.id));
+    const l = (data || []).sort((a, b) => String(b.data.fecha).localeCompare(String(a.data.fecha)) || String(b.data.at || '').localeCompare(String(a.data.at || '')));
+    let suma = l.reduce((t, x) => t + (Number(x.data.importe) || 0), 0); const borrar = [];
+    for(const x of l){ if(suma <= Number(nuevo || 0) + 0.005) break; borrar.push(x.id); suma -= Number(x.data.importe) || 0; }
+    if(borrar.length) await sb.from('sistema').delete().in('id', borrar);
+    _cobrosDoc[doc.id] = l.filter(x => !borrar.includes(x.id)).map(x => x.data).reverse();
+  }catch(e){ console.error('cobro quitar', e); }
+}
 async function cobroRegistrar(doc, importe, fecha){
   if(!doc || !sb) return; const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const d = {doc_id: doc.id, numero: doc.numero || doc.num || '', tipo_doc: doc.type || doc.tipo || '', cliente: doc.client || '', fecha: fecha || hoy, importe: Number(importe), at: new Date().toISOString()};
