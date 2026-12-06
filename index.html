@@ -15070,11 +15070,12 @@ async function ccMesCargar(){
   bm.innerHTML = h;
   const ef = (r && r.efectivo) || {}, dn = (r && r.dani) || {};
   const fd = iso => String(iso || '').split('-').reverse().join('/');
-  let p = `<div style="font-weight:700;margin:2px 0;">Efectivo cobrado desde ${fd(ef.desde)}</div>`;
-  p += fila('Lo tiene RG', eur(ef.total)) + fila('Le corresponde a RG', eur(ef.rg)) + fila('Le corresponde a MG', eur(ef.mg)) + fila('RG tiene que darle a MG', eur(ef.mg), ef.mg > 0 ? 'n-neg' : '');
+  const mgPend = Math.max(0, Number(ef.mg || 0) - Number(ef.entregado_mg || 0));
+  let p = `<div style="font-weight:700;margin:2px 0;">Efectivo por repartir</div>`;   // V14.96 (Daniel 06/12): sin «desde»: solo lo pendiente de repartir
+  p += fila('Lo tiene RG', eur(ef.total)) + fila('Le corresponde a RG', eur(ef.rg)) + fila('Le corresponde a MG', eur(ef.mg)) + (Number(ef.entregado_mg || 0) > 0 ? fila('Ya entregado a MG', eur(ef.entregado_mg)) : '') + fila('RG tiene que darle a MG', eur(mgPend), mgPend > 0 ? 'n-neg' : '');
   if((ef.docs || []).length) p += `<details style="margin-top:6px;"><summary style="cursor:pointer;color:var(--ink-soft);font-size:13px;">De qué trabajos sale</summary>` + ef.docs.map(d => fila(`${escHtml(d.numero)} · ${escHtml(d.cliente)} · ${fd(d.fecha)}<br><span class="pill" style="display:inline-block;margin:4px 0 0;font-size:11px;padding:2px 9px;border:1px solid var(--line,#ddd);border-radius:20px;background:transparent;">${d.reparto === 'RG' ? '100% RG' : '50% RG · 50% MG'}</span>`, eur(d.cobrado))).join('') + `</details>`;
   const debe = Number(dn.debe || 0);
-  p += `<div style="font-weight:700;margin:12px 0 2px;">Dani desde ${fd(dn.desde)}</div>` + fila('Días trabajados (DG)', String(dn.dias || 0)) + fila('Le corresponde (100 €/día)', eur(dn.devengado)) + fila('Pagado', eur(dn.pagado)) + fila(debe >= 0 ? 'Dani nos debe' : 'Le debemos a Dani', eur(Math.abs(debe)), debe >= 0 ? 'n-pos' : 'n-neg');
+  p += `<div style="font-weight:700;margin:12px 0 2px;">Deuda Dani</div>` + fila('Días trabajados (DG)', String(dn.dias || 0)) + fila('Le corresponde (100 €/día)', eur(dn.devengado)) + fila('Pagado', eur(dn.pagado)) + fila(debe >= 0 ? 'Dani nos debe' : 'Le debemos a Dani', eur(Math.abs(debe)), debe >= 0 ? 'n-pos' : 'n-neg');
   bp.innerHTML = p;
 }
 async function pgCargar(){
