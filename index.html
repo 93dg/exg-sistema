@@ -5365,6 +5365,9 @@ html.visor-abierto body #report-bug-btn{bottom:calc(env(safe-area-inset-bottom,0
 /* V15.15: movimiento con factura enlazada: se toca y se abre */
 .cm-link{cursor:pointer;}
 .cm-link .cm-doc-t>span:first-child{color:var(--orange);}
+
+/* V15.18 (Daniel 07/12: positivo en verde, negativo en rojo): en el simulador los ingresos van en verde */
+.imp-sim-esc-ing .imp-sim-fv i{color:var(--green) !important;}
 </style>
 </head>
 <body>
@@ -5388,12 +5391,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.17" defer></script>
-<script src="costes/norm.js?v=V15.17" defer></script>
-<script src="ajustes/calc.js?v=V15.17" defer></script>
-<script src="tiempo/tiempo.js?v=V15.17" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.18" defer></script>
+<script src="costes/norm.js?v=V15.18" defer></script>
+<script src="ajustes/calc.js?v=V15.18" defer></script>
+<script src="tiempo/tiempo.js?v=V15.18" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.17</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.18</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5542,7 +5545,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.17</div>
+        <div class="sub" id="version-badge">V15.18</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -27622,11 +27625,11 @@ async function impSimPintar(){
     + `<div class="imp-sim-tit">Ingresos previstos</div><div id="imp-sim-fact">` + L.map((f, i) => `<div class="imp-sim-fa">${f.alb || (f.base != null && _impSimEd !== i) ? `<b class="mono imp-sim-imp n-pos"${f.alb ? '' : ` style="cursor:pointer;" onclick="impSimEditar(${i})"`}>${impEur(f.base)}</b>` : `<input class="search-box" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Base" value="${f.base != null ? escHtml(String(f.base)) : ''}" onchange="_impSimEd=null;impSimFact(${i}, 'base', this.value)" onblur="if(_impSimEd===${i}){_impSimEd=null;impSimPintar();}">`}<button type="button" class="ps-pasar imp-sim-tipo" onclick="impSimTipo(this, ${i})">${f.tipo === 'isp' ? 'Inversión del sujeto pasivo' : 'IVA 21 %'}</button><button type="button" class="imp-sim-x" aria-label="Quitar" title="Quitar" onclick="impSimQuitar(${i})">✕</button></div>${f.alb ? `<div class="imp-sim-alb-txt">Albarán · ${escHtml(f.txt || '')}</div>` : ''}`).join('') + `</div>`
     + (() => { const q = impSimAlbTodos().filter(x => _impSimQuit.has(x.d.id)); return q.length ? `<details class="imp-sim-det"><summary>Quitados (${q.length})</summary>${q.map(x => `<div class="imp-sim-alb-f"><span class="imp-sim-alb-n">${escHtml(x.txt)}</span><b class="mono n-pos">${impEur(x.imp)}</b><button type="button" class="fc-l-mas" style="margin:0;" onclick="impSimVolver('${x.d.id}')">Añadir</button></div>`).join('')}</details>` : ''; })()
     + `<button type="button" class="fc-l-mas" onclick="impSimAnadir()">+ Añadir ingreso previsto</button>`
-    + `<br><button type="button" class="fc-l-mas" onclick="impSimAlbAbrir()">+ Añadir desde albarán</button>` + (_impSimAlb.open ? impSimAlbHtml() : '')
+    + `<br><button type="button" class="fc-l-mas" onclick="impSimAlbAbrir()">+ Añadir desde albarán o proforma</button>` + (_impSimAlb.open ? impSimAlbHtml() : '')
     + (fa.length ? linea('Base imponible prevista', impEur(ingExtra), 'n-pos') + linea('IVA repercutido previsto', impEur(ivaExtra)) : '')
     // V15.13 (reporte 9f23d2df, Daniel 06/12): en ingresos, igual que en gastos, lo real (facturas ya metidas en el trimestre) + lo previsto, para ver que cuenta lo que ya está
     + (() => { const iReal = (D.fq || []).reduce((t, d) => t + impBaseFactura(d), 0);
-        return `<div class="imp-sim-esc"><div class="imp-sim-fv"><span>Real <i>${impEur(iReal)}</i></span></div><div class="imp-sim-fv">+ <span>Previsto <i>${impEur(ingExtra)}</i></span></div>${linea('Ingresos del trimestre (base)', impEur(iReal + ingExtra), 'n-pos')}`
+        return `<div class="imp-sim-esc imp-sim-esc-ing"><div class="imp-sim-fv"><span>Real <i>${impEur(iReal)}</i></span></div><div class="imp-sim-fv">+ <span>Previsto <i>${impEur(ingExtra)}</i></span></div>${linea('Ingresos del trimestre (base)', impEur(iReal + ingExtra), 'n-pos')}`
           + `<details class="imp-sim-det"><summary>Facturas ya en el trimestre (${(D.fq || []).length})</summary>${(D.fq || []).map(d => linea(escHtml(String(d.numero || d.number || '—')) + ' · ' + escHtml(String(d.client || d.cliente || '')).slice(0, 28) + ' · ' + fmtF(String(d.dateRaw || '')), impEur(impBaseFactura(d)), 'n-pos')).join('') || '<div class="s">Ninguna</div>'}</details></div>`; })()
     + [xE].map(x => `<div class="imp-sim-esc"><div class="imp-sim-fv"><span>Real <i>${impEur(gReal)}</i></span></div><div class="imp-sim-fv">+ <span class="imp-sim-fv-f${_impSimSoloF ? ' on' : ''}" onclick="impSimSoloF()">Fijos <i>${impEur(F.tot)}</i></span>${_impSimSoloF ? '' : ` + <span>Estimado <i>${impEur(V.tot)}</i></span>`}</div>${linea('Gastos del trimestre', impEur(gReal + F.tot + (_impSimSoloF ? 0 : V.tot)), 'n-neg')}${linea('IVA (303)', impEur(Math.abs(x.r303)) + (x.r303 < 0 ? (q === 4 ? ' a devolver' : ' a compensar') : ''), x.r303 > 0 ? 'n-neg' : 'n-pos')}${linea('IRPF (130)', impEur(x.r130), x.r130 > 0 ? 'n-neg' : '')}${linea('Total', (x.tot < 0 ? '+' : x.tot > 0 ? '−' : '') + impEur(Math.abs(x.tot)), (x.tot < 0 ? 'n-pos' : x.tot > 0 ? 'n-neg' : '') + ' imp-sim-totv').replace('imp-sim-f"', 'imp-sim-f imp-sim-tot"')}${paraCero}</div>`).join('')
     + `<details class="imp-sim-det"><summary>Gastos fijos previstos (${fijos.length})</summary>${fijos.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(x => linea(escHtml(x.concepto) + ' · ' + fmtF(x.fecha), impEur(x.importe), 'n-neg')).join('') || '<div class="s">Ninguno</div>'}</details>`
@@ -27644,7 +27647,7 @@ let _impSimAlb = {open: false, ab: 'A', sel: new Set()};
 function impSimAlbCand(){ const ya = new Set(impSimLineas().map(f => f.alb).filter(Boolean)); return impSimAlbTodos().filter(x => !ya.has(x.d.id)); }   // lo que se puede añadir: los de B y los de A que se han quitado
 function impSimAlbTodos(){
   const PEND = new Set(['trabajo_activo', 'trabajo_pendiente', 'pendiente_enviar', 'entregado', 'pendiente_cobrar', 'por_cobrar_otra', 'parcial', 'parcial_otra']);
-  return Object.values(documentosRealesById || {}).filter(d => d.type === 'albaran' && d.fase_estado !== 'historico' && !d.documento_siguiente_id && PEND.has(controlDocsEstadoDe(d)) && !_impSimCompensa.has(d.id))
+  return Object.values(documentosRealesById || {}).filter(d => (d.type === 'albaran' || d.type === 'proforma') /* V15.18 (Daniel 07/12): también las proformas */ && d.fase_estado !== 'historico' && !d.documento_siguiente_id && PEND.has(controlDocsEstadoDe(d)) && !_impSimCompensa.has(d.id))
     .map(d => ({d, b: abEsB(d), imp: _o2(Number(d.total != null ? d.total : d.importe) - enOtraSuma(d) - pagosDoc(d.id).enB), /* V13.87 (Daniel 12/11, A21): lo ya pagado en B no se factura ni cuenta como ingreso previsto */ txt: [formatFechaCorta(d.dateRaw), d.client && d.client !== '—' ? d.client : '', d.obra_texto || ''].filter(Boolean).join(' · ')}))
     .filter(x => x.imp > 0.005).sort((a, b) => String(b.d.dateRaw || '').localeCompare(String(a.d.dateRaw || '')));
 }

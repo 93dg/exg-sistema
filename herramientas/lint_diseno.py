@@ -83,10 +83,12 @@ def control_desglosable():
     for x in re.finditer(r'(?<![\w.])fila\(', cuerpo): out.append({'f': 'index.html', 'regla': 'dato-sin-desglose', 'txt': cuerpo[x.start():x.start() + 100]})
     if '-webkit-line-clamp:2' not in t or '.cm-doc-s>span' not in t: out.append({'f': 'index.html', 'regla': 'mas-de-2-lineas', 'txt': 'falta el recorte a 2 líneas de los textos de Control'})
     if '.cm-doc-s .cm-op{display:inline-flex' not in t or re.search(r'\.cm-doc-s>span(?!:first-child)', t): out.append({'f': 'index.html', 'regla': 'pastilla-estirada', 'txt': 'las etiquetas de reparto deben ir al ancho de su texto'})
+    if '.imp-sim-esc-ing .imp-sim-fv i{color:var(--green)' not in t: out.append({'f': 'index.html', 'regla': 'color-signo', 'txt': 'los ingresos del simulador deben ir en verde'})
     for x in re.finditer(r'class="cm-(?:mini|sub)"[^>]*>([^<`$]{110,})', cuerpo): out.append({'f': 'index.html', 'regla': 'mas-de-2-lineas', 'txt': x.group(1)[:100]})
     return out
 DESC['dato-sin-desglose'] = 'Control: toda cifra se toca y se desglosa (usar filaD con su detalle, nunca una fila suelta) (Daniel 06/12/2026, guía 16)'
 DESC['pastilla-estirada'] = 'Pastillas siempre al ancho de su texto, nunca estiradas (guía 4; Daniel 06/12/2026)'
+DESC['color-signo'] = 'Positivo (ingresos) en verde, negativo (gastos) en rojo (guía 5; Daniel 07/12/2026)'
 DESC['mas-de-2-lineas'] = 'Ningún texto de más de 2 líneas (recorte a 2 líneas y textos cortos) (norma de Daniel, guía 8)'
 if __name__ == '__main__':
     h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable(); c = cuenta(h)
