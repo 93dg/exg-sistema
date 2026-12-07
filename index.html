@@ -5391,12 +5391,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.19" defer></script>
-<script src="costes/norm.js?v=V15.19" defer></script>
-<script src="ajustes/calc.js?v=V15.19" defer></script>
-<script src="tiempo/tiempo.js?v=V15.19" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.20" defer></script>
+<script src="costes/norm.js?v=V15.20" defer></script>
+<script src="ajustes/calc.js?v=V15.20" defer></script>
+<script src="tiempo/tiempo.js?v=V15.20" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.19</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.20</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5545,7 +5545,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.19</div>
+        <div class="sub" id="version-badge">V15.20</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -27600,6 +27600,11 @@ async function impSimPintar(){
   // los fijos que ya están apuntados como pago pendiente (mismo importe y fecha) no se cuentan dos veces
   const fijos = pg.filter(x => x.tipo === 'fijo' && !x.en_b && x.fecha && x.fecha > hoyS && !deudas.some(dd => dd.fecha === x.fecha && Math.abs(Number(dd.importe) - Number(x.importe)) < 0.01)), varis = pg.filter(x => x.tipo === 'estimado' && !x.en_b);   // V13.88 (Daniel 13/11, «error supergrave»): lo que es en B (jornales de Dani, guarda, compras en B) nunca cuenta para impuestos
   const D = impDatos(q, anio), c130 = impCalc130(q, anio, D);
+  // V15.20 (Daniel 07/12: «los jornales no tienen nada que ver con la nómina; la nómina sí se deduce»): la nómina de Dani de cada mes del trimestre que aún no está apuntada se prevé con la última nómina real (sin IVA)
+  { const noms = Object.values(documentosRealesById || {}).filter(d => d.type === 'gasto' && /^NOMINA-DANI-\d{4}-\d{2}$/.test(String(d.numero || ''))).sort((a, b) => String(b.numero).localeCompare(String(a.numero)));
+    if(noms.length){ const ult = noms[0], hay = new Set(noms.map(d => String(d.numero).slice(-7)));
+      for(let m = q * 3 - 2; m <= q * 3; m++){ const k = anio + '-' + String(m).padStart(2, '0'), fm = k + '-' + String(new Date(anio, m, 0).getDate()).padStart(2, '0');
+        if(!hay.has(k) && fm > hoyS) fijos.push({tipo: 'fijo', concepto: 'Nómina de Dani (' + MES_NOM[m - 1].toLowerCase() + ', como la de ' + MES_NOM[Number(String(ult.numero).slice(-2)) - 1].toLowerCase() + ')', importe: Number(ult.importe || ult.total || 0), iva_pct: 0, fecha: fm}); } } }
   // préstamo: solo deducen los intereses (los del último recibo de intereses apuntado)
   const ultInt = (() => { const g = (D.gq || []).concat(impGastosOficiales()).filter(d => /gastos financieros|pr[eé]stamo/i.test(d.categoria || '') && /inter[eé]s/i.test(String(d.concepto || ''))).sort((a, b) => String(b.dateRaw || '').localeCompare(String(a.dateRaw || '')))[0]; return g ? impGastoDeducible(g) : 0; })();
   const parte = x => { const tot = Number(x.importe) || 0, pct = x.iva_pct != null ? Number(x.iva_pct) : impSimIva(x.concepto); if(/pr[eé]stamo/i.test(x.concepto || '')) return {base: Math.min(tot, ultInt), iva: 0}; const base = tot / (1 + pct / 100); return {base, iva: tot - base}; };
