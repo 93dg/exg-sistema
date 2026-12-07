@@ -5361,6 +5361,10 @@ html.visor-abierto body #report-bug-btn{bottom:calc(env(safe-area-inset-bottom,0
 .cm-doc-s .cm-op{display:inline-flex;flex:0 0 auto;width:auto;-webkit-line-clamp:unset;}   /* V15.11: las etiquetas 50%/100% siempre pequeñas, al ancho de su texto (guía 4) */
 .cm-doc-s{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;}
 .cm-doc-s>span:first-child{flex:1 1 auto;min-width:0;}
+
+/* V15.15: movimiento con factura enlazada: se toca y se abre */
+.cm-link{cursor:pointer;}
+.cm-link .cm-doc-t>span:first-child{color:var(--orange);}
 </style>
 </head>
 <body>
@@ -5384,12 +5388,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.14" defer></script>
-<script src="costes/norm.js?v=V15.14" defer></script>
-<script src="ajustes/calc.js?v=V15.14" defer></script>
-<script src="tiempo/tiempo.js?v=V15.14" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.15" defer></script>
+<script src="costes/norm.js?v=V15.15" defer></script>
+<script src="ajustes/calc.js?v=V15.15" defer></script>
+<script src="tiempo/tiempo.js?v=V15.15" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.14</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.15</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5538,7 +5542,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.14</div>
+        <div class="sub" id="version-badge">V15.15</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15160,7 +15164,9 @@ async function ccMesCargar(){
   const eur = v => formatMoneda(Number(v || 0)), fd = iso => String(iso || '').slice(0, 10).split('-').reverse().join('/');
   const item = (t, v, s, extra) => `<div class="cm-doc"><div class="cm-doc-t"><span>${t}</span><b>${v}</b></div>${s || extra ? `<div class="cm-doc-s"><span>${s || ''}</span>${extra || ''}</div>` : ''}</div>`;
   const filaD = (l, v, det, cls, chipH) => `<details class="cm-det cm-det-in"><summary><div class="cm-row"><span>${l}</span><span class="cm-row-v">${chipH || ''}<b class="${cls || ''}">${v}</b></span></div></summary><div class="cm-desg">${det || '<div class="cm-mini">Sin movimientos</div>'}</div></details>`;
-  const movs = (arr, signo) => (arr || []).map(m => item(fd(m.fecha), eur(m.importe), escHtml(m.texto || m.nota || ''))).join('');
+  // V15.15 (Daniel 07/12: «todo tiene que estar interconectado»): cada movimiento dice de qué es (factura enlazada, contrato o comercio) y, si tiene factura, al tocarlo se abre
+  const movs = (arr) => (arr || []).map(m => { const h = item(escHtml(m.texto || ''), eur(m.importe), fd(m.fecha) + (m.sub ? ' · ' + escHtml(m.sub) : ''));
+    return m.doc_id ? `<div class="cm-link" onclick="openDocumentViewer('${m.doc_id}')">${h}</div>` : h; }).join('');
   let r = null, saldo = null, saldoF = '', dm = null;
   try{ const {data, error} = await sb.rpc('resumen_control_mes', {p_meses: 12}); if(error) throw error; r = data; }catch(e){ bm.innerHTML = bp.innerHTML = '<div class="s" style="color:var(--ink-soft);">No se pudo cargar</div>'; return; }
   const mesAct = new Date().toISOString().slice(0, 7);
@@ -15249,7 +15255,7 @@ async function ccMesCargar(){
      + filaD('Le corresponde (100 €/día)', eur(dn.devengado), item(`${dn.dias || 0} días × 100 €`, eur(dn.devengado)))
      + filaD('Pagado', eur(dn.pagado), movsP(pagosDesde));
   q += `</div><div class="cm-tile"><div class="cm-tile-t">Desde su primer día <span>${fd(dd.primer_dia)} · todo lo trabajado y pagado</span></div>`
-     + `<div class="cm-tile-t" style="margin-top:6px;">Pagado a Dani por mes <span>Días, gasolina e ITV de su coche · 6 meses</span></div>` + barras(serie('DG'), 'var(--op-dg)')
+     + `<div class="cm-tile-t" style="margin-top:6px;">Pagado a Dani por mes <span>Días, gasolina e ITV · 6 meses</span></div>` + barras(serie('DG'), 'var(--op-dg)')
      + filaD('Días totales trabajados', String(dd.dias_total || 0), diasDet(lista))
      + filaD('Días a 100 €', String(dd.dias_100 || 0), diasDet(lista.filter(x => Number(x.tarifa) === 100)))
      + (dd.dias_otra || []).map(x => filaD(`Días pagados a ${eur(x.tarifa)}`, String(x.dias), item(diaTxt({cuando: x.fechas || x.fecha}), eur(x.dias * x.tarifa), escHtml(x.fuente || '')))).join('')
@@ -15257,7 +15263,7 @@ async function ccMesCargar(){
      + filaD('Pagado en total por días', eur(dd.pagado_dias), movsP(dgMov.filter(x => x.tipo === 'Días')))
      + Object.keys(ot).map(t => filaD(t === 'Gasolina' ? 'Pagado en gasolina' : t, eur(ot[t]), movsP(dgMov.filter(x => x.tipo === t)))).join('')
      + filaD('<b>Pagado en total</b>', eur(dd.pagado_total), movsP(dgMov))
-     + filaD('Seguridad Social (la paga la empresa)', eur(dd.ss_empresa), movsP(mvs.filter(x => x.persona === 'SS'))) + `</div>`;
+     + filaD('Seguridad Social', eur(dd.ss_empresa), movsP(mvs.filter(x => x.persona === 'SS'))) + `</div>`;
   if(pDg) pDg.innerHTML = q;
   bp.innerHTML = p;
 }
