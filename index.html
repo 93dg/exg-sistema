@@ -5388,12 +5388,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.16" defer></script>
-<script src="costes/norm.js?v=V15.16" defer></script>
-<script src="ajustes/calc.js?v=V15.16" defer></script>
-<script src="tiempo/tiempo.js?v=V15.16" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.17" defer></script>
+<script src="costes/norm.js?v=V15.17" defer></script>
+<script src="ajustes/calc.js?v=V15.17" defer></script>
+<script src="tiempo/tiempo.js?v=V15.17" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.16</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.17</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5542,7 +5542,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.16</div>
+        <div class="sub" id="version-badge">V15.17</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15254,8 +15254,23 @@ async function ccMesCargar(){
      + filaD('Días trabajados (DG)', String(dn.dias || 0), diasDet(listaDesde))
      + filaD('Le corresponde (100 €/día)', eur(dn.devengado), item(`${dn.dias || 0} días × 100 €`, eur(dn.devengado)))
      + filaD('Pagado', eur(dn.pagado), movsP(pagosDesde));
-  q += `</div><div class="cm-tile"><div class="cm-tile-t">Desde su primer día <span>${fd(dd.primer_dia)} · todo lo trabajado y pagado</span></div>`
-     + `<div class="cm-tile-t" style="margin-top:6px;">Pagado a Dani por mes <span>Días, gasolina e ITV · 6 meses</span></div>` + barras(serie('DG'), 'var(--op-dg)')
+  // V15.17 (Daniel 07/12): DG igual que RG y MG (gráfica y media al mes), coste real para la empresa tras deducir IVA e IRPF, y el resto plegado en «+ Info»
+  const vDg = serie('DG'), conDg = vDg.filter(x => x > 0), medDg = conDg.length ? conDg.reduce((t, x) => t + x, 0) / conDg.length : 0;
+  const ssMov = mvs.filter(x => x.persona === 'SS'), irpfPct = (typeof IMP_PORC_130 === 'number' ? IMP_PORC_130 : 20) / 100;
+  const ded = m => { const n = String(m.nota || ''), imp = Number(m.importe || 0);   // solo deduce lo que va con factura o recibo oficial: lo pagado en efectivo (en B) no deduce
+    if(/^Gasolina/.test(n)){ const base = imp / 1.21; return {base, iva: imp - base}; }
+    if(/por transferencia|^Seguros sociales/.test(n)) return {base: imp, iva: 0};
+    return {base: 0, iva: 0}; };
+  const todos = dgMov.concat(ssMov), conDed = todos.filter(m => ded(m).base > 0);
+  const ahIva = todos.reduce((t, m) => t + ded(m).iva, 0), ahIrpf = todos.reduce((t, m) => t + ded(m).base, 0) * irpfPct;
+  const bruto = Number(dd.pagado_total || 0) + Number(dd.ss_empresa || 0), real = bruto - ahIva - ahIrpf;
+  q += `</div><div class="cm-tile"><div class="cm-tile-t">Lo que recibe por mes <span>Días, gasolina e ITV · 6 meses</span></div>` + barras(vDg, 'var(--op-dg)')
+     + filaD('DG recibe de media al mes', eur(medDg), mesesL.map((k, i) => item(nomL(k), eur(vDg[i]))).join('') + `<div class="cm-mini">Media de los meses con importe (${conDg.length})</div>`)
+     + filaD('Coste para la empresa', eur(bruto), item('Pagado a Dani', eur(dd.pagado_total)) + item('Seguridad Social', eur(dd.ss_empresa)))
+     + filaD('Se recupera en IVA', '− ' + eur(ahIva), movsP(todos.filter(m => ded(m).iva > 0)), 'n-pos')
+     + filaD(`Se ahorra en IRPF (${Math.round(irpfPct * 100)} %)`, '− ' + eur(ahIrpf), conDed.map(m => item(escHtml(m.nota || ''), eur(ded(m).base * irpfPct), fd(m.fecha) + ' · deducible ' + eur(ded(m).base))).join('') + `<div class="cm-mini">Lo pagado en efectivo no deduce</div>`, 'n-pos')
+     + filaD('<b>Coste real tras deducir</b>', eur(real), item('Coste para la empresa', eur(bruto)) + item('IVA recuperado', '− ' + eur(ahIva)) + item('IRPF ahorrado', '− ' + eur(ahIrpf)))
+     + `<details class="cm-det"><summary>+ Info</summary><div class="cm-mini">Todo desde su primer día (${fd(dd.primer_dia)})</div>`
      + filaD('Días totales trabajados', String(dd.dias_total || 0), diasDet(lista))
      + filaD('Días a 100 €', String(dd.dias_100 || 0), diasDet(lista.filter(x => Number(x.tarifa) === 100)))
      + (dd.dias_otra || []).map(x => filaD(`Días pagados a ${eur(x.tarifa)}`, String(x.dias), item(diaTxt({cuando: x.fechas || x.fecha}), eur(x.dias * x.tarifa), escHtml(x.fuente || '')))).join('')
@@ -15263,7 +15278,7 @@ async function ccMesCargar(){
      + filaD('Pagado en total por días', eur(dd.pagado_dias), movsP(dgMov.filter(x => x.tipo === 'Días')))
      + Object.keys(ot).map(t => filaD(t === 'Gasolina' ? 'Pagado en gasolina' : t, eur(ot[t]), movsP(dgMov.filter(x => x.tipo === t)))).join('')
      + filaD('<b>Pagado en total</b>', eur(dd.pagado_total), movsP(dgMov))
-     + filaD('Seguridad Social', eur(dd.ss_empresa), movsP(mvs.filter(x => x.persona === 'SS'))) + `</div>`;
+     + filaD('Seguridad Social', eur(dd.ss_empresa), movsP(ssMov)) + `</details></div>`;
   if(pDg) pDg.innerHTML = q;
   bp.innerHTML = p;
 }
