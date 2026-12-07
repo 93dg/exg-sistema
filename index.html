@@ -5391,12 +5391,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.18" defer></script>
-<script src="costes/norm.js?v=V15.18" defer></script>
-<script src="ajustes/calc.js?v=V15.18" defer></script>
-<script src="tiempo/tiempo.js?v=V15.18" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.19" defer></script>
+<script src="costes/norm.js?v=V15.19" defer></script>
+<script src="ajustes/calc.js?v=V15.19" defer></script>
+<script src="tiempo/tiempo.js?v=V15.19" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.18</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.19</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5545,7 +5545,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.18</div>
+        <div class="sub" id="version-badge">V15.19</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -17199,7 +17199,10 @@ function rbCompactarStyle(doc){   // V9.96 (Daniel: «¿por qué no se ve igual 
 async function rbCapturar(){
   // V8.56 (reporte de Daniel: la foto no coincide con lo que veía al pulsar): si la librería ya está cargada, no se espera NADA antes de medir; todo se lee en el instante de la pulsación
   // V8.59 (reporte de Daniel, 3.ª vuelta: la foto sale corrida y sin la barra): sin teclado ni zoom, la pantalla es la de la ventana (scrollY e innerHeight); con teclado o zoom, la zona visible real (V8.14)
-  const SY = Math.round(window.scrollY), SX = Math.round(window.scrollX);
+  // V15.19 (Daniel 07/12: «el reporte me mueve el scroll de la captura»): desde V14.09, en el móvil lo que se desplaza es .main, no la ventana; window.scrollY era 0 y la foto salía siempre del principio.
+  // Ahora la posición es la del contenido (.main) y en la copia .main se despliega entero (sin su propio scroll) para que lo visible caiga en SY.
+  const SC = (window.exgScroller && exgScroller()) || null, SCT = SC ? Math.round(SC.scrollTop) : 0;
+  const SY = Math.round(window.scrollY) + SCT, SX = Math.round(window.scrollX);
   const G = (() => { const v = window.visualViewport, ih = window.innerHeight, iw = window.innerWidth, aparte = v && (v.height < ih - 80 || v.scale > 1.01); return aparte ? {x: Math.round(v.pageLeft), y: Math.round(v.pageTop), w: Math.round(v.width), h: Math.round(v.height)} : {x: SX, y: SY, w: iw, h: ih}; })();
   if(typeof html2canvas !== 'function'){ try{ await cargarLib('html2canvas'); }catch(e){ console.warn(e); } }
   if(typeof html2canvas !== 'function') return {cap: null, error: 'html2canvas no cargó'};
@@ -17226,6 +17229,8 @@ async function rbCapturar(){
   const fijos = [];
   try{ for(const el of document.body.querySelectorAll('*')){ if(el.offsetParent !== null || ocultar.includes(el)) continue; const cs = getComputedStyle(el); if(cs.position !== 'fixed' || cs.visibility === 'hidden' || cs.display === 'none') continue;
       const r = el.getBoundingClientRect(); if(!r.width || !r.height || r.bottom < 0 || r.top > G.h || r.right < 0 || r.left > G.w) continue; el.setAttribute('data-rbfix', fijos.length); fijos.push({t: r.top + SY, l: r.left + SX, w: r.width, h: r.height}); } }catch(e){}
+  try{ const tb = SC && document.getElementById('mobile-tabbar'); if(tb && !tb.hasAttribute('data-rbfix')){ const r = tb.getBoundingClientRect(); if(r.width && r.height){ tb.setAttribute('data-rbfix', fijos.length); fijos.push({t: r.top + SY, l: r.left + SX, w: r.width, h: r.height}); } } }catch(e){}   // V15.19: la barra de abajo va en el flujo; en la copia se pone en su sitio
+  const desplegarMain = doc => { if(!SC) return; try{ const m = doc.querySelector('.app > .main'), a = doc.querySelector('.app'); [m, a].forEach(x => { if(!x) return; x.style.setProperty('overflow', 'visible', 'important'); x.style.setProperty('height', 'auto', 'important'); x.style.setProperty('max-height', 'none', 'important'); x.style.setProperty('flex', 'none', 'important'); }); if(m) m.scrollTop = 0; }catch(e){} };
   const fijarCopia = doc => { try{ doc.querySelectorAll('[data-rbfix]').forEach(el => { const f = fijos[Number(el.getAttribute('data-rbfix'))]; if(!f) return; const s = el.style;
       s.setProperty('position', 'absolute', 'important'); s.setProperty('bottom', 'auto', 'important'); s.setProperty('right', 'auto', 'important'); s.setProperty('margin', '0', 'important'); s.setProperty('transform', 'none', 'important'); s.setProperty('box-sizing', 'border-box', 'important');
       s.setProperty('width', f.w + 'px', 'important'); s.setProperty('height', f.h + 'px', 'important'); s.setProperty('top', '0px', 'important'); s.setProperty('left', '0px', 'important');
@@ -17256,7 +17261,7 @@ async function rbCapturar(){
   try{
     for(const intento of [1, 2]){   // 1: se quitan los colores modernos de los estilos; 2: además se revisan los colores ya calculados de lo que se ve
       try{
-        const cap = await conTiempo(html2canvas(document.documentElement, opciones({onclone: doc => { try{ doc.body.classList.remove('overlay-open'); doc.documentElement.style.setProperty('overflow', 'visible', 'important'); doc.documentElement.style.setProperty('height', 'auto', 'important'); doc.body.style.setProperty('overflow', 'visible', 'important'); doc.body.style.setProperty('height', 'auto', 'important'); }catch(e){} /* V13.68: en el móvil el que se desplaza es el cuerpo; en la copia se deja todo a la vista */ /* V13.53 (reporte 1fa59412: con una ficha abierta la foto salía toda gris): con la ficha abierta el cuerpo queda fijo y la copia salía vacía */ subirCopia(doc); fijarCopia(doc); ponerImgs(doc); doc.querySelectorAll('[data-rbarriba]').forEach(el => { el.style.setProperty('visibility', 'hidden', 'important'); }); rbSanearEstilos(doc); ponerColores(doc); rbSanearComputados(doc); rbCompactarStyle(doc); }})), 9000);
+        const cap = await conTiempo(html2canvas(document.documentElement, opciones({onclone: doc => { try{ doc.body.classList.remove('overlay-open'); doc.documentElement.style.setProperty('overflow', 'visible', 'important'); doc.documentElement.style.setProperty('height', 'auto', 'important'); doc.body.style.setProperty('overflow', 'visible', 'important'); doc.body.style.setProperty('height', 'auto', 'important'); }catch(e){} /* V13.68: en el móvil el que se desplaza es el cuerpo; en la copia se deja todo a la vista */ /* V13.53 (reporte 1fa59412: con una ficha abierta la foto salía toda gris): con la ficha abierta el cuerpo queda fijo y la copia salía vacía */ desplegarMain(doc); subirCopia(doc); fijarCopia(doc); ponerImgs(doc); doc.querySelectorAll('[data-rbarriba]').forEach(el => { el.style.setProperty('visibility', 'hidden', 'important'); }); rbSanearEstilos(doc); ponerColores(doc); rbSanearComputados(doc); rbCompactarStyle(doc); }})), 9000);
         if(cap && cap.width > 0){ const fin = recortar(cap); return {cap: fin, error: '', diag: fin._diag}; }
       }catch(e){ ultimoError = String(e && e.message || e).slice(0, 160); console.warn('captura, intento ' + intento, e); }
     }
@@ -27626,10 +27631,9 @@ async function impSimPintar(){
     + (() => { const q = impSimAlbTodos().filter(x => _impSimQuit.has(x.d.id)); return q.length ? `<details class="imp-sim-det"><summary>Quitados (${q.length})</summary>${q.map(x => `<div class="imp-sim-alb-f"><span class="imp-sim-alb-n">${escHtml(x.txt)}</span><b class="mono n-pos">${impEur(x.imp)}</b><button type="button" class="fc-l-mas" style="margin:0;" onclick="impSimVolver('${x.d.id}')">Añadir</button></div>`).join('')}</details>` : ''; })()
     + `<button type="button" class="fc-l-mas" onclick="impSimAnadir()">+ Añadir ingreso previsto</button>`
     + `<br><button type="button" class="fc-l-mas" onclick="impSimAlbAbrir()">+ Añadir desde albarán o proforma</button>` + (_impSimAlb.open ? impSimAlbHtml() : '')
-    + (fa.length ? linea('Base imponible prevista', impEur(ingExtra), 'n-pos') + linea('IVA repercutido previsto', impEur(ivaExtra)) : '')
     // V15.13 (reporte 9f23d2df, Daniel 06/12): en ingresos, igual que en gastos, lo real (facturas ya metidas en el trimestre) + lo previsto, para ver que cuenta lo que ya está
     + (() => { const iReal = (D.fq || []).reduce((t, d) => t + impBaseFactura(d), 0);
-        return `<div class="imp-sim-esc imp-sim-esc-ing"><div class="imp-sim-fv"><span>Real <i>${impEur(iReal)}</i></span></div><div class="imp-sim-fv">+ <span>Previsto <i>${impEur(ingExtra)}</i></span></div>${linea('Ingresos del trimestre (base)', impEur(iReal + ingExtra), 'n-pos')}`
+        return `<div class="imp-sim-esc imp-sim-esc-ing"><div class="imp-sim-fv"><span>Real <i>${impEur(iReal)}</i></span></div><div class="imp-sim-fv">+ <span>Previsto <i>${impEur(ingExtra)}</i></span></div>${linea('Ingresos del trimestre (base)', impEur(iReal + ingExtra), 'n-pos')}${fa.length ? linea('IVA repercutido previsto', impEur(ivaExtra)) : ''}`   /* V15.19 (Daniel 07/12): sin repetir «Base imponible prevista»: lo previsto está una sola vez, aquí */
           + `<details class="imp-sim-det"><summary>Facturas ya en el trimestre (${(D.fq || []).length})</summary>${(D.fq || []).map(d => linea(escHtml(String(d.numero || d.number || '—')) + ' · ' + escHtml(String(d.client || d.cliente || '')).slice(0, 28) + ' · ' + fmtF(String(d.dateRaw || '')), impEur(impBaseFactura(d)), 'n-pos')).join('') || '<div class="s">Ninguna</div>'}</details></div>`; })()
     + [xE].map(x => `<div class="imp-sim-esc"><div class="imp-sim-fv"><span>Real <i>${impEur(gReal)}</i></span></div><div class="imp-sim-fv">+ <span class="imp-sim-fv-f${_impSimSoloF ? ' on' : ''}" onclick="impSimSoloF()">Fijos <i>${impEur(F.tot)}</i></span>${_impSimSoloF ? '' : ` + <span>Estimado <i>${impEur(V.tot)}</i></span>`}</div>${linea('Gastos del trimestre', impEur(gReal + F.tot + (_impSimSoloF ? 0 : V.tot)), 'n-neg')}${linea('IVA (303)', impEur(Math.abs(x.r303)) + (x.r303 < 0 ? (q === 4 ? ' a devolver' : ' a compensar') : ''), x.r303 > 0 ? 'n-neg' : 'n-pos')}${linea('IRPF (130)', impEur(x.r130), x.r130 > 0 ? 'n-neg' : '')}${linea('Total', (x.tot < 0 ? '+' : x.tot > 0 ? '−' : '') + impEur(Math.abs(x.tot)), (x.tot < 0 ? 'n-pos' : x.tot > 0 ? 'n-neg' : '') + ' imp-sim-totv').replace('imp-sim-f"', 'imp-sim-f imp-sim-tot"')}${paraCero}</div>`).join('')
     + `<details class="imp-sim-det"><summary>Gastos fijos previstos (${fijos.length})</summary>${fijos.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(x => linea(escHtml(x.concepto) + ' · ' + fmtF(x.fecha), impEur(x.importe), 'n-neg')).join('') || '<div class="s">Ninguno</div>'}</details>`
