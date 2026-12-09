@@ -5406,12 +5406,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.30" defer></script>
-<script src="costes/norm.js?v=V15.30" defer></script>
-<script src="ajustes/calc.js?v=V15.30" defer></script>
-<script src="tiempo/tiempo.js?v=V15.30" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.31" defer></script>
+<script src="costes/norm.js?v=V15.31" defer></script>
+<script src="ajustes/calc.js?v=V15.31" defer></script>
+<script src="tiempo/tiempo.js?v=V15.31" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.30</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.31</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5560,7 +5560,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.30</div>
+        <div class="sub" id="version-badge">V15.31</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15225,7 +15225,9 @@ async function ccMesCargar(){
   const movs = (arr) => (arr || []).map(m => { const h = item(escHtml(m.texto || ''), eur(m.importe), fd(m.fecha) + (m.sub ? ' · ' + escHtml(m.sub) : ''));
     return m.doc_id ? `<div class="cm-link" onclick="openDocumentViewer('${m.doc_id}')">${h}</div>` : h; }).join('');
   let r = null, saldo = null, saldoF = '', dm = null;
-  try{ const {data, error} = await sb.rpc('resumen_control_mes', {p_meses: 12}); if(error) throw error; r = data; }catch(e){ bm.innerHTML = bp.innerHTML = '<div class="s" style="color:var(--ink-soft);">No se pudo cargar</div>'; return; }
+  // V15.31: si la base va cargada y falla, se reintenta dos veces antes de decir «No se pudo cargar»
+  for(let i = 0; i < 3 && !r; i++){ try{ const {data, error} = await sb.rpc('resumen_control_mes', {p_meses: 12}); if(error) throw error; r = data; }catch(e){ if(i < 2) await new Promise(f => setTimeout(f, 1500)); } }
+  try{ if(!r) throw 0; }catch(e){ bm.innerHTML = bp.innerHTML = '<div class="s" style="color:var(--ink-soft);">No se pudo cargar</div>'; return; }
   const mesAct = new Date().toISOString().slice(0, 7);
   const detalle = async mes => { try{ const {data} = await sb.rpc('detalle_mes', {p_mes: mes}); return data || {}; }catch(e){ return {}; } };
   dm = await detalle(mesAct);
