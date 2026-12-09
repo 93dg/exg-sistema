@@ -5404,12 +5404,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.25" defer></script>
-<script src="costes/norm.js?v=V15.25" defer></script>
-<script src="ajustes/calc.js?v=V15.25" defer></script>
-<script src="tiempo/tiempo.js?v=V15.25" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.26" defer></script>
+<script src="costes/norm.js?v=V15.26" defer></script>
+<script src="ajustes/calc.js?v=V15.26" defer></script>
+<script src="tiempo/tiempo.js?v=V15.26" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.25</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.26</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5558,7 +5558,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.25</div>
+        <div class="sub" id="version-badge">V15.26</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15306,17 +15306,18 @@ async function ccMesCargar(){
     const red = v => { const st = Number((rt.regla && rt.regla.redondeo) || 5); return Math.round(v * 100 / st) * st; };
     const opc = [['mitad', 'Mitad', 50], ['solo_rg_mg', 'Solo RG y MG', red(R / ((R + M) || 1))], ['mg_con_dg', 'MG con DG', red(R / T)]];
     const sal = rt.salidas_lista || [], emp = rt.empresa_lista || [];
-    p += `<div class="cm-tile"><div class="cm-tile-t">Reparto según el trabajo <span>Lo cobrado en efectivo de los trabajos a medias</span></div>`
+    // V15.26 (reporte 09/12): plegado; solo se ven los porcentajes del reparto que se aplica
+    const regla = `<div class="cm-regla">` + opc.map(([k, t, v]) => `<button type="button" class="cm-regla-b${k === linea ? ' on' : ''}" data-regla="${k}">${t} · ${v}/${100 - v}</button>`).join('') + `</div>`;
+    p += `<div class="cm-tile"><div class="cm-tile-t">Reparto que se aplica <span>Lo cobrado en efectivo de los trabajos a medias</span></div>` + regla + `<details class="cm-det"><summary>+ Info</summary>`
        + filaD('Cada uno', '', item('RG', eur(R)) + item('MG', eur(M)) + item('DG', eur(D)) + `<div class="cm-sub">Por albarán</div>` + dDoc(['rg', 'mg', 'dg']), '', pill('RG', pc(R, T)) + pill('MG', pc(M, T)) + pill('DG', pc(D, T)))
        + filaD('Solo RG y MG', '', item('RG', eur(R)) + item('MG', eur(M)) + `<div class="cm-sub">Por albarán</div>` + dDoc(['rg', 'mg']), '', pill('RG', pc(R, R + M)) + pill('MG', pc(M, R + M)))
        + filaD('MG sumando lo de DG', '', item('RG', eur(R)) + item('MG con DG', eur(M + D)) + `<div class="cm-sub">Por albarán</div>` + dDoc(['rg', 'mg', 'dg']), '', pill('RG', pc(R, T)) + pill('MG', pc(M + D, T)))
        + (Number(rt.sin || 0) ? filaD('Líneas sin operario', eur(rt.sin), dDoc(['sin'])) : '')
-       + `<div class="cm-sub">Reparto que se aplica · redondeado</div><div class="cm-regla">` + opc.map(([k, t, v]) => `<button type="button" class="cm-regla-b${k === linea ? ' on' : ''}" data-regla="${k}">${t} · ${v}/${100 - v}</button>`).join('') + `</div>`
        + filaD('Pagos hechos con este efectivo', (Number(rt.salidas || 0) ? '− ' : '') + eur(rt.salidas), sal.map(x => item(escHtml(x.nota || 'Pago'), eur(x.importe), fd(x.fecha))).join('')
            + `<div class="cm-salida"><input type="number" step="0.01" min="0" placeholder="Importe" class="search-box" id="cm-sal-imp"><input type="text" placeholder="Qué se pagó" class="search-box" id="cm-sal-nota"><button type="button" class="cm-regla-b" id="cm-sal-ok">Añadir pago</button></div>`, Number(rt.salidas || 0) ? 'n-neg' : '')
        + filaD('A repartir', eur(rt.bote), item('Cobrado en efectivo', eur(rt.cobrado)) + item('Pagos hechos con este efectivo', '− ' + eur(rt.salidas)) + item('RG ' + rt.pct_rg + ' %', eur(rt.bote_rg)) + item('MG ' + rt.pct_mg + ' %', eur(rt.bote_mg)))
        + filaD('Cobrado por transferencia · se queda la empresa', eur(rt.empresa), emp.map(x => item(escHtml(x.numero) + ' · ' + escHtml(x.cliente), eur(x.cobrado), fd(x.fecha))).join(''))
-       + `</div>`;
+       + `</details></div>`;
   }
   // V15.12 (Daniel 06/12): RG, MG y DG cada uno en su propia sección; Efectivo por repartir queda como estaba
   const pRg = document.getElementById('rg-lista'), pMg = document.getElementById('mg-lista'), pDg = document.getElementById('dg-lista');
