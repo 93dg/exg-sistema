@@ -4528,7 +4528,7 @@ html.no-admin body #report-bug-btn{display:none !important;}
 .cm-doc-s{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);margin-top:4px;}
 .cm-doc-s>span:first-child{margin-right:auto;}
 .cm-op{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;color:#fff;}
-.cm-op.rg{background:var(--op-rg);} .cm-op.mg{background:var(--op-mg);}
+.cm-op.rg{background:var(--op-rg);} .cm-op.mg{background:var(--op-mg);} .cm-op.dg{background:var(--op-dg);} .cm-op.sin{background:var(--ink-soft);}
 
 /* V15.01 (Daniel 06/12: moderno pero sin desperdiciar espacio): versión compacta */
 .cm-hero{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 16px;margin:4px 0 10px;border-radius:16px;}
@@ -5398,12 +5398,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.22" defer></script>
-<script src="costes/norm.js?v=V15.22" defer></script>
-<script src="ajustes/calc.js?v=V15.22" defer></script>
-<script src="tiempo/tiempo.js?v=V15.22" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.23" defer></script>
+<script src="costes/norm.js?v=V15.23" defer></script>
+<script src="ajustes/calc.js?v=V15.23" defer></script>
+<script src="tiempo/tiempo.js?v=V15.23" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.22</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.23</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5552,7 +5552,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.22</div>
+        <div class="sub" id="version-badge">V15.23</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15265,6 +15265,20 @@ async function ccMesCargar(){
   p += (sinP.length ? filaD('Personal sin persona asignada (no cuenta)', eur(suma(sinP)), movsP(sinP)) : '')
      + (pend.length ? filaD('Pendiente de aclarar (no cuenta)', eur(suma(pend)), movsP(pend)) : '');
   p += `</div>`;
+  // V15.23 (Daniel 09/12): reparto según lo facturado en los trabajos a medias, calculado solo por reparto_trabajo() con el operario de cada línea
+  let rt = null; try{ const {data} = await sb.rpc('reparto_trabajo'); rt = data; }catch(e){}
+  if(rt && Array.isArray(rt.docs) && rt.docs.length){
+    const R = Number(rt.rg || 0), M = Number(rt.mg || 0), D = Number(rt.dg || 0), T = R + M + D || 1, pc = (v, t) => Math.round(v / (t || 1) * 100) + ' %';
+    const pill = (k, v) => `<span class="cm-op ${k.toLowerCase()}">${k} ${v}</span>`;
+    const dDoc = keys => rt.docs.map(d => item(escHtml(d.numero) + ' · ' + escHtml(d.cliente), eur(keys.reduce((t, k) => t + Number(d[k] || 0), 0)), 'Albarán del ' + fd(d.fecha).slice(0, 5),
+      keys.filter(k => Number(d[k] || 0) > 0).map(k => pill(k.toUpperCase(), eur(d[k]))).join(''))).join('');
+    p += `<div class="cm-tile"><div class="cm-tile-t">Reparto según lo facturado <span>Trabajos a medias · por quién hizo cada línea</span></div>`
+       + filaD('Cada uno', '', item('RG', eur(R)) + item('MG', eur(M)) + item('DG', eur(D)) + `<div class="cm-sub">Por albarán</div>` + dDoc(['rg', 'mg', 'dg']), '', pill('RG', pc(R, T)) + pill('MG', pc(M, T)) + pill('DG', pc(D, T)))
+       + filaD('Solo RG y MG', '', item('RG', eur(R)) + item('MG', eur(M)) + `<div class="cm-sub">Por albarán</div>` + dDoc(['rg', 'mg']), '', pill('RG', pc(R, R + M)) + pill('MG', pc(M, R + M)))
+       + filaD('MG sumando lo de DG', '', item('RG', eur(R)) + item('MG con DG', eur(M + D)) + `<div class="cm-sub">Por albarán</div>` + dDoc(['rg', 'mg', 'dg']), '', pill('RG', pc(R, T)) + pill('MG', pc(M + D, T)))
+       + (Number(rt.sin || 0) ? filaD('Líneas sin operario (no cuentan)', eur(rt.sin), dDoc(['sin'])) : '')
+       + `</div>`;
+  }
   // V15.12 (Daniel 06/12): RG, MG y DG cada uno en su propia sección; Efectivo por repartir queda como estaba
   const pRg = document.getElementById('rg-lista'), pMg = document.getElementById('mg-lista'), pDg = document.getElementById('dg-lista');
   if(pRg) pRg.innerHTML = bloque('RG', 'var(--op-rg)');
