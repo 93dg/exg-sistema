@@ -5406,12 +5406,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.31" defer></script>
-<script src="costes/norm.js?v=V15.31" defer></script>
-<script src="ajustes/calc.js?v=V15.31" defer></script>
-<script src="tiempo/tiempo.js?v=V15.31" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.32" defer></script>
+<script src="costes/norm.js?v=V15.32" defer></script>
+<script src="ajustes/calc.js?v=V15.32" defer></script>
+<script src="tiempo/tiempo.js?v=V15.32" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.31</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.32</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5560,7 +5560,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.31</div>
+        <div class="sub" id="version-badge">V15.32</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15365,6 +15365,17 @@ async function ccMesCargar(){
      + filaD('<b>Pagado en total</b>', eur(dd.pagado_total), movsP(dgMov))
      + filaD('Seguridad Social', eur(dd.ss_empresa), movsP(ssMov)) + `</details></div>`;
   if(pDg) pDg.innerHTML = q;
+  // V15.32 (Daniel 09/12): cuánto se puede repartir y cuándo (colchón 6 meses, Hacienda del trimestre, 15% maquinaria, 15% fondo neumáticos)
+  try{ const { data: cr } = await sb.rpc('cuanto_repartir'); if(cr){
+    const m = x => `<div class="cm-mini">${x}</div>`, ok = cr.repartir > 0, pr = cr.pct_rg / 100;
+    p = `<div class="cm-tile"><div class="cm-tile-t">Cuánto repartir <span>Próxima revisión: ${fd(cr.proxima_revision)}</span></div>`
+      + filaD('<b>' + (ok ? 'Se puede repartir' : 'Todavía no') + '</b>', ok ? eur(cr.repartir) : 'faltan ' + eur(cr.falta), m(ok ? `RG ${eur(cr.repartir * pr)} · MG ${eur(cr.repartir * (1 - pr))}` : 'Falta eso para completar el colchón'), ok ? 'n-pos' : 'n-neg')
+      + `<details class="cm-det"><summary>+ Info</summary>`
+      + filaD('Dinero disponible', eur(cr.disponible), m(`Banco ${eur(cr.banco)} (${cr.banco_fecha ? new Date(cr.banco_fecha).toLocaleString('es-ES') : 's/f'})`) + m(`Efectivo que tiene RG ${eur(cr.efectivo_rg)}`) + m(`Menos Hacienda del trimestre: IVA ${eur(cr.iva)} · IRPF 20% ${eur(cr.irpf)}`))
+      + filaD(`Colchón (${cr.colchon_meses} meses de gastos fijos)`, eur(cr.colchon), m(`Fijos al mes ${eur(cr.fijos_mes)}: contratos ${eur(cr.recurrentes_mes)} · nómina Dani ${eur(cr.nomina_mes)} · SS ${eur(cr.ss_mes)}`))
+      + filaD('Para maquinaria e imprevistos (15%)', eur(cr.maquinaria), m('Del sobrante, antes de repartir'))
+      + filaD('Fondo ' + escHtml(cr.inversion_nombre || 'inversión') + ' (15%)', eur(cr.inversion), m(`Objetivo ${eur(cr.inversion_objetivo)}`))
+      + `</details>${exgSello(cr.actualizado)}</div>` + p; } }catch(e){}
   bp.innerHTML = exgSello() + p;   // V15.30 (Daniel 09/12): todo dato calculado dice cuándo se actualizó
   // V15.24: elegir la regla del reparto y apuntar pagos hechos con el efectivo; todo se recalcula solo
   bp.querySelectorAll('select[data-pct]').forEach(b => b.addEventListener('change', async () => {
