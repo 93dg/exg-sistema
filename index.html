@@ -5424,12 +5424,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.38" defer></script>
-<script src="costes/norm.js?v=V15.38" defer></script>
-<script src="ajustes/calc.js?v=V15.38" defer></script>
-<script src="tiempo/tiempo.js?v=V15.38" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.39" defer></script>
+<script src="costes/norm.js?v=V15.39" defer></script>
+<script src="ajustes/calc.js?v=V15.39" defer></script>
+<script src="tiempo/tiempo.js?v=V15.39" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.38</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.39</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5578,7 +5578,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.38</div>
+        <div class="sub" id="version-badge">V15.39</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -29257,8 +29257,20 @@ function aiFechaDe(texto){
   const m = t.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/); if(m){ const y = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : hoy.getFullYear(); d = new Date(y, Number(m[2]) - 1, Number(m[1])); }
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+// V15.39 (Daniel 11/12: «el asistente va fatal»): un gasto («70 € pagado en efectivo al guarda») no es un albarán. Se detecta antes y no se busca trabajo
+function aiDetectarGasto(t){
+  const s = aiSinTilde(t);
+  if(!/\b(GASTO|GASTADO|PAGAD[OA]|PAGUE|HE PAGADO|COMPRAD[OA]|COMPRE|TICKET|FACTURA DE COMPRA)\b/.test(s)) return null;
+  const m = s.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|EUROS?\b|EUR\b)/) || s.match(/\b(?:DE|POR)\s+(\d+(?:[.,]\d{1,2})?)\b/); if(!m) return null;
+  const forma = /EFECTIVO|EN MANO|EN B\b/.test(s) ? 'Efectivo' : /TARJETA/.test(s) ? 'Tarjeta' : /TRANSFERENCIA|BIZUM/.test(s) ? 'Transferencia' : null;
+  const a = s.replace(/\b(EN|CON|POR) (EFECTIVO|TARJETA|TRANSFERENCIA|BIZUM|MANO)\b/g, '').replace(/\s+/g, ' ').match(/\b(?:AL|A LA|A|EN)\s+([A-ZÑ ]{3,40}?)(?:\s+(?:POR|DE|EN|PAGAD|CON)\b|$)/);
+  return {importe: Number(m[1].replace(',', '.')), forma, sin_factura: /SIN FACTURA|NO (?:NOS )?(?:HACE|DA|DAN|HACEN) FACTURA|EN B\b/.test(s) || forma === 'Efectivo', a_quien: a ? a[1].trim().toLowerCase() : null};
+}
 async function aiMotorPropuesta(texto){
   const t = String(texto || '').trim(), out = {lineas: [], destino: null, puntuacion: 0, motivos: []};
+  const gasto = aiDetectarGasto(t);
+  if(gasto){ out.gasto = gasto; out.destino = {nombre: 'Gastos · ' + gasto.importe.toFixed(2).replace('.', ',') + ' €' + (gasto.forma ? ' · ' + gasto.forma : '') + (gasto.a_quien ? ' · ' + gasto.a_quien : ''), motivo: 'es un gasto, no un trabajo'};
+    out.puntuacion = gasto.forma && gasto.a_quien ? 85 : 65; if(!gasto.forma) out.motivos.push('no dice cómo se pagó'); if(!gasto.a_quien) out.motivos.push('no dice a quién'); return out; }
   // líneas de trabajo: «1.5 mixta abriendo…», «6h de giratoria rebajando…, 2,5h mixta extendiendo…»
   t.replace(/^\s*(hoy|ayer|anteayer|antes de ayer|(el\s+)?(d[ií]a\s+)?\d{1,2}[\/\-]\d{1,2}([\/\-]\d{2,4})?)\s*[,:.\-]?\s*/i, '').split(/(?<!\d)\s*,\s*(?=\d)|\s*[;\n]\s*(?=\d)/).forEach(tr => { const m = tr.match(/^(\d+(?:[.,]\d+)?)\s*(?:h(?:oras?)?\b\.?)?\s*(?:de\s+)?(.*)$/i); if(!m) return; const resto = m[2] || '', mq = AI_MAQ.find(([r]) => r.test(resto));
     out.lineas.push({horas: Number(m[1].replace(',', '.')), maquina: mq ? mq[1] : null, concepto: resto.replace(mq ? mq[0] : /^$/, '').replace(/\s+/g, ' ').trim()}); });
