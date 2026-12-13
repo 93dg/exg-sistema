@@ -5436,12 +5436,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.44" defer></script>
-<script src="costes/norm.js?v=V15.44" defer></script>
-<script src="ajustes/calc.js?v=V15.44" defer></script>
-<script src="tiempo/tiempo.js?v=V15.44" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.45" defer></script>
+<script src="costes/norm.js?v=V15.45" defer></script>
+<script src="ajustes/calc.js?v=V15.45" defer></script>
+<script src="tiempo/tiempo.js?v=V15.45" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.44</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.45</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5590,7 +5590,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.44</div>
+        <div class="sub" id="version-badge">V15.45</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -21225,7 +21225,9 @@ async function flAsisCargar(){ try{ const {data} = await sb.from('sistema').sele
   try{ const {data} = await sb.from('sistema').select('data').eq('tipo', 'config_empresa').limit(1).maybeSingle(); if(data && data.data) _flAsis.empresa = data.data; }catch(e){}
   try{ const {data} = await sb.from('polizas_seguro').select('flota_id, compania, numero_poliza, periodicidad, prima_ultimo_recibo, coste_anual, vigente_desde, vigente_hasta, activa, notas').eq('activa', true); _flAsis.polizas = data || []; }catch(e){ _flAsis.polizas = []; } }
 // V8.18 (Daniel: «al contratar el seguro me piden el IBAN y tengo que salir a Empresa»): la cuenta para domiciliar, en el seguro de cada ficha, con copiar
-function flIbanHtml(){ const e = _flAsis && _flAsis.empresa; if(!e || !e.iban) return '';
+// V15.45 (Daniel 13/12): si la ficha tiene su propia cuenta para domiciliar (coche particular), se usa esa y no la de la empresa
+function flIbanHtml(m){ const own = m && /Cuenta para domiciliar[^:]*:\s*([^,\n]*?)\s*,?\s*(ES\d{2}(?:\s?\d{4}){5})/i.exec(m.fichaTecnica || '');
+  const e = own ? {iban: own[2], titular: own[1] || 'Cuenta personal'} : _flAsis && _flAsis.empresa; if(!e || !e.iban) return '';
   return `<div class="fl-iban"><div><span>Cuenta para domiciliar</span><b>${flE(e.iban)}</b><i>${flE(e.titular || '')}</i></div><button type="button" class="btn sm" onclick="navigator.clipboard.writeText('${flE(String(e.iban).replace(/\s/g, ''))}').then(() => mostrarToast('IBAN copiado', 'ok'))">Copiar</button></div>`; }
 // V15.44 (Daniel 13/12: «¿cómo que falta DNI si está todo en la app?»): el titular se busca en todas las personas guardadas por su nombre o sus alias, no solo en tres fijas
 function flClavePersona(txt){ const P = (_flAsis && _flAsis.personas) || {}, t = String(txt || '').toLowerCase();
@@ -21244,7 +21246,7 @@ function flTitularHtml(m){
 function flSeguroResumenHtml(m){
   if(!_flAsis) return '';
   const v = (_flAsis.vehiculos || []).find(x => x.flota_id === m.id); const A = _flAsis.aseguradoras || {}, P = _flAsis.personas || {};
-  if(!v || !(v.seguros || []).length) return `<div class="fl-sec"><h4>Seguro</h4><div class="fl-falta">Falta: no hay ningún seguro registrado</div>${flIbanHtml()}</div>`;
+  if(!v || !(v.seguros || []).length) return `<div class="fl-sec"><h4>Seguro</h4><div class="fl-falta">Falta: no hay ningún seguro registrado</div>${flIbanHtml(m)}</div>`;
   const fmtT = t => String(t).replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
   return v.seguros.map((sg, i) => { const a = A[sg.aseg] || {}, p = P[sg.titular];
     const pares = [['Compañía', a.nombre || sg.aseg], ['Póliza', sg.poliza || 'falta']];
@@ -21268,7 +21270,7 @@ function flSeguroResumenHtml(m){
     if(p) pares.push(['Titular del seguro', {persona: sg.titular, t: p.nombre}], ['DNI', p.dni], ['Nacimiento', p.nacimiento]);
     if(p && p.carnet) pares.push(['Carnet de conducir', p.carnet.permisos]);
     const tels = [a.tel ? `<a class="as-b p" href="tel:${a.tel}"><b>${fmtT(a.tel)}</b></a>` : '', a.tel2 ? `<a class="as-b" href="tel:${a.tel2}">${a.tel2_txt ? `<small>${flE(a.tel2_txt)}</small>` : ''}<b>${fmtT(a.tel2)}</b></a>` : ''].filter(Boolean);
-    return `<div class="fl-sec${futuro ? ' fl-seg-nuevo' : ''}"><h4>${futuro ? 'Seguro nuevo · empieza el ' + fch(sg.desde) + ' <span class="fl-pend">Pendiente de empezar</span>' : sg.hasta ? 'Seguro actual · hasta el ' + fch(sg.hasta) : 'Seguro'}</h4>${flKvHtml(pares)}${avisoPz}${!p ? '<div class="fl-falta">Falta: titular del seguro</div>' : ''}${/falta|incomplet/i.test(sg.poliza || 'falta') ? '<div class="fl-falta">Falta: número de póliza completo</div>' : ''}${tels.length ? `<div class="as-tels n${tels.length}" style="margin-top:8px;">${tels.join('')}</div>` : ''}${i === v.seguros.length - 1 ? flIbanHtml() : ''}</div>`; }).join('');   // el IBAN, una sola vez
+    return `<div class="fl-sec${futuro ? ' fl-seg-nuevo' : ''}"><h4>${futuro ? 'Seguro nuevo · empieza el ' + fch(sg.desde) + ' <span class="fl-pend">Pendiente de empezar</span>' : sg.hasta ? 'Seguro actual · hasta el ' + fch(sg.hasta) : 'Seguro'}</h4>${flKvHtml(pares)}${avisoPz}${!p ? '<div class="fl-falta">Falta: titular del seguro</div>' : ''}${/falta|incomplet/i.test(sg.poliza || 'falta') ? '<div class="fl-falta">Falta: número de póliza completo</div>' : ''}${tels.length ? `<div class="as-tels n${tels.length}" style="margin-top:8px;">${tels.join('')}</div>` : ''}${i === v.seguros.length - 1 ? flIbanHtml(m) : ''}</div>`; }).join('');   // el IBAN, una sola vez
 }
 async function flPonerAdquisicion(id){
   const m = flBuscar(id); if(!m || !sb) return; const f = (prompt('Fecha de adquisición (dd/mm/aaaa):') || '').trim(); if(!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(f)) return;
