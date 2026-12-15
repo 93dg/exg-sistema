@@ -12224,6 +12224,46 @@ function combProvPintar(){
     const p = (_combProv || []).find(x => x.id === id); if(p && p.revisar && _combProvAb === id){ p.revisar = false; sb.from('sistema').select('data').eq('id', id).maybeSingle().then(({data}) => { if(data && data.data){ const d = {...data.data}; delete d.revisar; sb.from('sistema').update({data: d}).eq('id', id).then(() => {}); } }); }
     combProvPintar(); }); }
 }
+// ===== V15.57 REGLA DE ORO: datos enlazados (Daniel 15/12: «todo tiene que estar interconectado») =====
+// exg_sin_enlazar() lista pagos del banco sin gasto ni contrato, gastos pagados sin su movimiento, combustible sin litros y contratos sin recibos.
+// Cada fila se toca y abre lo que hay que enlazar. Los enlaces automáticos están en la base (trg_a_mov_contrato, enlazar_*).
+async function enlPintar(item, filaD){
+  const box = document.getElementById('cm-enlaces'); if(!box || !sb) return;
+  try{
+    const {data: r} = await sb.rpc('exg_sin_enlazar'); if(!r) return;
+    const eur = n => Number(n || 0).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €', fdx = f => f ? String(f).slice(0, 10).split('-').reverse().join('/') : '';
+    const fila = (x, js) => `<div onclick="${js}" style="cursor:pointer;">${item(escHtml(String(x.txt || '').replace(/\s*\(aviso del banco\)/i, '').replace(/^TJ-/i, '')), eur(x.imp), fdx(x.fecha))}</div>`;
+    const g = (t, xs, js) => xs && xs.length ? filaD(t, String(xs.length), xs.map(x => fila(x, js(x))).join('')) : '';
+    const total = Number(r.total || 0), al = new Date(r.al || Date.now());
+    box.innerHTML = total ? `<div class="cm-tile"><div class="cm-tile-t">Sin enlazar <span>Actualizado ${al.toLocaleDateString('es-ES')} ${al.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'})}</span></div>`
+      + g('Pagos del banco sin gasto', r.pagos_sin_gasto, x => `enlMov(${Number(x.id)})`)
+      + g('Gastos sin su pago en el banco', r.gastos_sin_pago, x => `openDocumentViewer('${x.id}')`)
+      + g('Combustible sin litros', r.combustible_sin_litros, x => `openDocumentViewer('${x.id}')`)
+      + g('Contratos sin recibos en el banco', r.contratos_sin_recibos, x => `enlContrato('${x.id}')`) + `</div>` : '';
+  }catch(e){ console.warn('sin enlazar', e); }
+}
+function enlContrato(id){ document.querySelector('#nav button[data-view="gastosrec"]')?.click(); let n = 0; const t = setInterval(() => { n++; if(typeof GR !== 'undefined' && GR.cargado){ clearInterval(t); grAbrir(id); } else if(n > 40) clearInterval(t); }, 250); }
+async function enlMov(id){   // un pago sin gasto: se abre el registro de gasto con el importe, la fecha y el comercio del banco
+  try{ const {data: m} = await sb.from('movimientos_banco').select('id,fecha,importe,concepto,comercio,nota').eq('id', id).single(); if(!m) return;
+    abrirRegistrarGasto();
+    const set = (k, v) => { const el = document.getElementById(k); if(el) el.value = v; };
+    set('gasto-fecha', String(m.fecha).slice(0, 10)); set('gasto-importe', Math.abs(Number(m.importe)).toFixed(2)); set('gasto-proveedor', m.comercio || String(m.concepto || '').replace(/\s*\(aviso del banco\)/i, '').replace(/^TJ-/i, ''));
+    set('gasto-concepto', m.nota || ''); window._enlMovId = id;
+  }catch(e){ mostrarToast('No se pudo abrir el pago', 'err'); }
+}
+async function combPendienteFactura(){   // V15.57: repostajes del banco aún sin factura mensual (se enlazan solos cuando llega)
+  const av = document.getElementById('gpro-comb-aviso'); if(!av || typeof sb === 'undefined') return;
+  let box = document.getElementById('gpro-comb-pend'); if(!box){ box = document.createElement('div'); box.id = 'gpro-comb-pend'; av.after(box); }
+  try{
+    const {data} = await sb.from('movimientos_banco').select('id,fecha,importe,concepto').lt('importe', 0).in('categoria', ['combustible', 'gasolina_dani']).is('gasto_ids', null).order('fecha', {ascending: false});
+    const xs = data || []; if(!xs.length){ box.innerHTML = ''; return; }
+    const tot = xs.reduce((t, x) => t + Math.abs(Number(x.importe)), 0), eur = n => Number(n || 0).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
+    const fdx = f => String(f).split('-').reverse().join('/');
+    box.innerHTML = `<details class="cm-asig" style="margin:8px 0;"><summary style="display:flex;justify-content:space-between;gap:8px;"><span>Pendiente de factura · ${xs.length} repostajes con tarjeta</span><b>${eur(tot)}</b></summary>`
+      + xs.map(x => `<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid var(--border,#e6e6e6);"><span>${fdx(x.fecha)} · ${escHtml(String(x.concepto || '').replace(/\s*\(aviso del banco\)/i, '').replace(/^TJ-/i, ''))}</span><span>${eur(Math.abs(x.importe))}</span></div>`).join('')
+      + `<div class="cm-mini" style="margin-top:6px;">Se enlazan solos con la factura mensual de Surtidores de Córdoba cuando llegue; entonces entran los litros.</div></details>`;
+  }catch(e){ box.innerHTML = ''; }
+}
 function renderGastosProCombustible(){
   try{ combProvPintar(); }catch(e){ console.error('Proveedores de combustible', e); }
   const vista = document.getElementById('gpro-comb');
@@ -12251,6 +12291,7 @@ function renderGastosProCombustible(){
   $('gpro-comb-kpi-precio').textContent = meses.length && tot.precio != null ? pre(tot.precio) + ' €/l' : '—';
   $('gpro-comb-kpi-otros').textContent = meses.length ? (infoTipo ? String(facturasTipo) : eur(tot.otros)) : '—';
   $('gpro-comb-aviso').textContent = sinDetalle.n ? `Hay ${sinDetalle.n} gasto(s) de combustible sin detalle de litros (${eur(sinDetalle.importe)}) que no entran en estas cifras.` : '';
+  combPendienteFactura();   // V15.57 (Daniel 15/12): los repostajes con tarjeta del mes sin factura se ven ya, enlazados al banco
   if(!meses.length){
     const vacio = `<div class="empty" style="padding:16px;width:100%;">${nomTipo ? 'Sin ' + nomTipo + ' en este periodo.' : 'Sin datos de combustible en este periodo.'}</div>`;
     ['gpro-comb-chart-litros', 'gpro-comb-chart-precio', 'gpro-comb-movil', 'gpro-comb-otros'].forEach(id => { $(id).innerHTML = vacio; });
@@ -15318,7 +15359,8 @@ async function ccMesCargar(){
   const svg = `<svg viewBox="0 0 ${W} ${H + 16}" class="cm-chart">` + doce.map((m, i) => { const x = i * cw + (cw - bw * 2 - 2) / 2, hi = Math.round(Number(m.ingresos || 0) / mx * H), hg = Math.round(Number(m.gastos || 0) / mx * H);
       return `<g class="cm-col" data-i="${i}"><rect x="${i * cw}" y="0" width="${cw}" height="${H + 16}" fill="transparent"/><rect x="${x}" y="${H - hi}" width="${bw}" height="${Math.max(hi, 1)}" rx="2" fill="var(--green)"/><rect x="${x + bw + 2}" y="${H - hg}" width="${bw}" height="${Math.max(hg, 1)}" rx="2" fill="var(--red)"/><text x="${i * cw + cw / 2}" y="${H + 12}" text-anchor="middle">${MES_NOM[Number(String(m.mes).slice(5, 7)) - 1].slice(0, 3)}</text></g>`; }).join('') + `</svg>`;
   h += `<div class="cm-tile"><div class="cm-tile-t">Últimos 12 meses <span><i class="cm-dot" style="background:var(--green)"></i>Ingresos <i class="cm-dot" style="background:var(--red)"></i>Gastos sin personal · toca un mes</span></div>${svg}<div id="cm-chart-sel"></div></div>`;
-  bm.innerHTML = exgSello() + h;
+  bm.innerHTML = exgSello() + `<div id="cm-enlaces"></div>` + h;
+  enlPintar(item, filaD);   // V15.57 REGLA DE ORO (Daniel 15/12): lo que está suelto, arriba del todo y cada fila lleva a su sitio
   const sel = document.getElementById('cm-chart-sel');
   const ver = async i => { const m = doce[i]; if(!m || !sel) return; bm.querySelectorAll('.cm-col').forEach(g => g.classList.toggle('on', Number(g.dataset.i) === i));
     sel.innerHTML = `<div class="cm-sub">${nomMes(m)}</div><div class="cm-mini">Cargando…</div>`; const d = await detalle(String(m.mes)); sel.innerHTML = `<div class="cm-sub">${nomMes(m)}</div>` + filasMes(m, d, false); };
@@ -31132,6 +31174,7 @@ async function guardarGasto(){
   try{
     const {data, error} = await sb.from('documentos_economicos').insert(payload).select().single();
     if(error){ statusEl.textContent = 'Error al guardar: '+errText(error); statusEl.style.color = 'var(--red)'; return; }
+    if(window._enlMovId){ const mid = window._enlMovId; window._enlMovId = null; try{ await sb.from('movimientos_banco').update({gasto_ids: [data.id], estado: 'con_gasto'}).eq('id', mid); }catch(e){} }   // V15.57: el gasto nace enlazado a su pago del banco
     const dRaw = new Date(fecha);
     const dateLabel = isNaN(dRaw) ? fecha : formatFechaLabel(dRaw);
     documentosRealesById[data.id] = {...payload, id:data.id, type:'gasto', client: proveedorNombre||'—', dateRaw:fecha, dateLabel, amountLabel: importe.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €', total: importe, status:'Pagado', num:'—'};
