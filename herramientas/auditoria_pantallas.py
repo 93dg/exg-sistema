@@ -1,6 +1,6 @@
 # AUDITORÍA DE PANTALLAS (control de diseño renderizado). Basado en verif.py: prueba la web REAL con los datos REALES (solo lectura): sesión simulada de administrador, toda lectura de la base pasa por exg-prueba-lectura y nada se escribe.
 # Uso: EXG_CLAVE=... python3 herramientas/verif.py [espera_ms] "js|nombre" ...  (capturas en /tmp/x_nombre.png). Necesita playwright + chromium.
-import asyncio,threading,http.server,functools,sys,json,base64,time,urllib.request,os
+import re,asyncio,threading,http.server,functools,sys,json,base64,time,urllib.request,os
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("",8768),functools.partial(Q,directory=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))).serve_forever,daemon=True).start()
@@ -76,6 +76,12 @@ async def main():
                         quieto = quieto+1 if n==prev else 0
                         if quieto>=3: break
                         prev=n; await pg.wait_for_timeout(800)
+                    # V15.63 (Daniel 15/12): una pantalla sin datos no se da por buena; se espera y si sigue vacía cuenta como fallo
+                    lon="(v=>{const e=document.getElementById('view-'+v); return e && e.offsetParent!==null ? e.innerText.replace(/Cargando…|Cargando\\.\\.\\./g,'').trim().length : -1;})"
+                    n=await pg.evaluate(lon+"('"+vv+"')")
+                    if 0<=n<60:
+                        await pg.wait_for_timeout(20000); n=await pg.evaluate(lon+"('"+vv+"')")
+                    if 0<=n<60: res.append({'vista':v,'regla':'no_carga','txt':'La pantalla no cargó sus datos ('+str(n)+' letras)'})
                     r=await pg.evaluate(AUD)
                     for x in r: res.append({'vista':v,'regla':x[0],'txt':x[1]})
                 except Exception as e: print('EVAL',v,str(e)[:200])
@@ -84,9 +90,9 @@ async def main():
         await asyncio.gather(*[tanda(VISTAS[k::N]) for k in range(N)])
         await b.close()
         return res
-VISTAS_TODAS=['control','trabajos','planificacion',"trabestad:teSub('costes')",'economia','documentos','albaranes','proformas','facturas','presupuestos','gastospro','impuestos','clientes','flota','direccion','empresa','personal','archivos','entradas','gastosrec','proyectos','tarifas','calcempleado','ayuntamiento','correo','reportes']   # V11.34: todas las pantallas (Empresa no se revisaba y por eso volvían las minúsculas)
+VISTAS_TODAS=['control','trabajos','planificacion',"trabestad:teSub('costes')",'economia','documentos','albaranes','proformas','facturas','presupuestos','gastospro','impuestos','clientes','flota','direccion','empresa','personal','archivos','entradas','gastosrec','proyectos','tarifas','calcempleado','ayuntamiento','reportes']   # correo necesita entrar en Google: se revisa en el revisor nocturno con la cuenta real   # V11.34: todas las pantallas (Empresa no se revisaba y por eso volvían las minúsculas)
 VISTAS=[v for v in VISTAS_TODAS if not os.environ.get('SOLO') or v==os.environ.get('SOLO')]
-DESC={'largo':'Texto largo (más de 70 letras): etiquetas y una línea por cosa','minuscula':'Texto que empieza en minúscula (todo texto empieza con mayúscula)','partido':'Texto corto partido en dos líneas','desborda':'Texto que se sale de la pantalla','circulo':'Botón de solo icono con círculo o borde alrededor','marcado':'Algo marcado con fondo oscuro (solo borde naranja)','lupa':'Lupa que no está en un extremo de su línea','fuera_caja':'Texto que se sale de su caja (regla estricta, Daniel 15/12)','correo_mayus':'Correo o enlace que sale con la primera letra en mayúscula (ponle class no-cap)'}
+DESC={'largo':'Texto largo (más de 70 letras): etiquetas y una línea por cosa','minuscula':'Texto que empieza en minúscula (todo texto empieza con mayúscula)','partido':'Texto corto partido en dos líneas','desborda':'Texto que se sale de la pantalla','circulo':'Botón de solo icono con círculo o borde alrededor','marcado':'Algo marcado con fondo oscuro (solo borde naranja)','lupa':'Lupa que no está en un extremo de su línea','no_carga':'Pantalla que no carga sus datos (no se puede revisar)','fuera_caja':'Texto que se sale de su caja (regla estricta, Daniel 15/12)','correo_mayus':'Correo o enlace que sale con la primera letra en mayúscula (ponle class no-cap)'}
 BASE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'auditoria_baseline.json')
 res=asyncio.run(main())
 c={}
@@ -97,8 +103,18 @@ if '--baseline' in sys.argv:
     if os.path.exists(BASE) and '--nueva' not in sys.argv:
         old=json.load(open(BASE)); c={k:max(c.get(k,0),old.get(k,0)) for k in set(c)|set(old)}   # se guarda el máximo visto: una pantalla que tarda en cargar no rebaja la línea base
     json.dump(c,open(BASE,'w'),indent=0); print('baseline de pantallas guardada:',sum(c.values())); sys.exit(0)
+# V15.63: el resultado de cada regla se guarda en Sistema › Reglas (cumple / no cumple) cuando se revisan todas las pantallas
+if not os.environ.get('SOLO'):
+    try:
+        import urllib.request as _u
+        _k=re.search(r'SUPABASE_ANON_KEY="([^"]+)"',open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','deploy.sh')).read()).group(1)
+        _p={}
+        for x in res: _p.setdefault(x['regla'],[]).append(x['vista']+': '+x['txt'])
+        _rq=_u.Request(U+'/rest/v1/rpc/exg_reglas_visual',data=json.dumps({'p':_p}).encode(),headers={'apikey':_k,'Authorization':'Bearer '+_k,'Content-Type':'application/json'},method='POST')
+        _u.urlopen(_rq,timeout=30).read()
+    except Exception as e: print('aviso: no se guardó en Sistema › Reglas:',str(e)[:120])
 base=json.load(open(BASE)) if os.path.exists(BASE) else {}
-malos=[k for k,v in c.items() if v>(0 if k.split('|')[1] in ('minuscula','correo_mayus','lupa','marcado','circulo','fuera_caja') else base.get(k,0))]   # V11.34: ninguna minúscula al principio, ni nueva ni de antes
+malos=[k for k,v in c.items() if v>(0 if k.split('|')[1] in ('minuscula','correo_mayus','lupa','marcado','circulo','fuera_caja','no_carga') else base.get(k,0))]   # V11.34: ninguna minúscula al principio, ni nueva ni de antes
 if malos:
     print('❌ PANTALLAS: aparece algo nuevo que incumple la guía de Daniel (python3 herramientas/auditoria_pantallas.py --todo):')
     for k in malos:

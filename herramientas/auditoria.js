@@ -2,6 +2,7 @@
   // Comprobaciones de la GUÍA DE DISEÑO EXG sobre lo que se ve de verdad (a 390 px).
   const out = [], W = innerWidth, vistos = new Set();
   // V11.47: se revisa como en el iPhone de Daniel, donde la regla de CSS de la primera letra no siempre llega: cuenta el texto de verdad
+  const _plegados = [...document.querySelectorAll('details:not([open])')]; _plegados.forEach(d => d.open = true);   // V15.63: se revisa también lo plegado
   const _sinCss = document.createElement('style'); _sinCss.textContent = '*::first-letter{text-transform:none !important}'; document.head.appendChild(_sinCss);
   const visible = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0' && r.bottom > -100000; };
   const BLOQ = /^(block|flex|grid|list-item|table-cell|inline-block|inline-flex)$/;
@@ -78,5 +79,6 @@
   });
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
+  _plegados.forEach(d => d.open = false);
   return out;
 })()
