@@ -65,6 +65,18 @@
     const der = hojas.some(x => x.getBoundingClientRect().left > q.right - 2), izq = hojas.some(x => x.getBoundingClientRect().right < q.left + 2);
     if (der && izq) { const t = 'Lupa en medio de su línea: ' + (f.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50); if (!vistos.has(t)) { vistos.add(t); out.push(['lupa', t]); } }
   });
+  // 5) (Daniel 15/12/2026, regla estricta) ningún texto se sale de su caja (tarjeta, fila con borde o fondo) ni de su desplegable
+  const caja = e => { for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (/(auto|scroll|hidden)/.test(cs.overflowX)) return null; if (parseFloat(cs.borderLeftWidth) > 0 || parseFloat(cs.borderRightWidth) > 0 || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent')) return n; } return null; };
+  const _cerr = [...document.querySelectorAll('details:not([open])')]; _cerr.forEach(d => d.open = true);   // también lo que está plegado
+  try { if (window.cajaAjustar) window.cajaAjustar(document.body); } catch (e) {}   // lo que la app arregla sola al abrir, no cuenta
+  document.querySelectorAll('body *').forEach(e => {
+    if (!e.offsetParent || e.closest('#busq-ov,#busq-fab,svg,.nav,.mobile-tab-bar')) return;
+    const propio = [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim()); if (!propio && !/^(SELECT|INPUT)$/.test(e.tagName)) return;
+    const c = caja(e); if (!c) return; const q = e.getBoundingClientRect(), r = c.getBoundingClientRect(); if (!q.width || !r.width) return;
+    const fuera = q.right > r.right + 2 || q.left < r.left - 2 || e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX === 'visible' && e.clientWidth > 0;
+    if (fuera) { const t = 'Se sale de su caja: ' + (e.tagName + '.' + String(e.className || '').slice(0, 30) + ' ') + ((e.innerText || e.value || '').replace(/\s+/g, ' ').trim().slice(0, 50)); if (!vistos.has(t)) { vistos.add(t); out.push(['fuera_caja', t]); } }
+  });
+  _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   return out;
 })()
