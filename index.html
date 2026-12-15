@@ -5436,12 +5436,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.53" defer></script>
-<script src="costes/norm.js?v=V15.53" defer></script>
-<script src="ajustes/calc.js?v=V15.53" defer></script>
-<script src="tiempo/tiempo.js?v=V15.53" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.54" defer></script>
+<script src="costes/norm.js?v=V15.54" defer></script>
+<script src="ajustes/calc.js?v=V15.54" defer></script>
+<script src="tiempo/tiempo.js?v=V15.54" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.53</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.54</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5590,7 +5590,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.53</div>
+        <div class="sub" id="version-badge">V15.54</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15411,9 +15411,11 @@ async function ccMesCargar(){
   const diasDet = arr => arr.map(x => item(diaTxt(x), `${x.dias} ${x.dias === 1 ? 'día' : 'días'} · ${eur(x.dias * x.tarifa)}`, x.pago ? 'Pagado en efectivo el ' + fd(x.pago) : escHtml(x.fuente || ''))).join('');
   // V15.53 (Daniel 15/12): la deuda es UNA cuenta, desde su primer día: días trabajados × tarifa − lo pagado por sus días. Antes restaba
   // la nómina de octubre a los días de noviembre y salía 33,26 €.
-  const devT = Number(dd.devengado || 0), pagT = Number(dd.pagado_dias || 0), debe = Math.round((pagT - devT) * 100) / 100, otra = (dd.dias_otra || []).reduce((t, x) => t + Number(x.dias || 0), 0);
-  let q = `<div class="cm-tile"><div class="cm-tile-t">Deuda <span>Desde su primer día (${fd(dd.primer_dia || '2026-09-08')})</span></div>`
-     + filaD(debe >= 0 ? 'Dani nos debe' : 'Le debemos a Dani', eur(Math.abs(debe)), item(`${dd.dias_total || 0} días trabajados` + (otra ? ` (${otra} de avería a 50 €)` : ''), eur(devT)) + item('Pagado por sus días', '− ' + eur(pagT)) + item('<b>' + (debe >= 0 ? 'Nos debe' : 'Le debemos') + '</b>', '<b>' + eur(Math.abs(debe)) + '</b>'), debe >= 0 ? 'n-pos' : 'n-neg');   // V15.52 (reporte 14/12): solo el saldo; el cálculo al tocar
+  // V15.54 (Daniel 15/12: «con Dani está todo saldado»): la deuda cuenta desde el último cierre que confirma Daniel (sistema dani_cierre)
+  const cierre = String(dd.cierre || ''), diasC = (dd.lista || []).filter(x => !cierre || String(x.cuando) > cierre), pagC = dgMov.filter(x => x.tipo === 'Días' && (!cierre || String(x.fecha) > cierre));
+  const devT = diasC.reduce((t, x) => t + Number(x.tarifa || 0) * Number(x.dias || 1), 0), pagT = pagC.reduce((t, x) => t + Number(x.importe || 0), 0), debe = Math.round((pagT - devT) * 100) / 100;
+  let q = `<div class="cm-tile"><div class="cm-tile-t">Deuda <span>${cierre ? 'Desde el último saldo (' + fd(cierre) + ')' : 'Desde su primer día'}</span></div>`
+     + filaD(Math.abs(debe) < 0.005 ? 'Saldado con Dani' : (debe > 0 ? 'Dani nos debe' : 'Le debemos a Dani'), eur(Math.abs(debe)), item(`${diasC.length} días trabajados`, eur(devT)) + item('Pagado por sus días', '− ' + eur(pagT)) + item('<b>' + (debe > 0 ? 'Nos debe' : 'Le debemos') + '</b>', '<b>' + eur(Math.abs(debe)) + '</b>'), debe >= 0 ? 'n-pos' : 'n-neg');   // V15.52 (reporte 14/12): solo el saldo; el cálculo al tocar
   // V15.17 (Daniel 07/12): DG igual que RG y MG (gráfica y media al mes), coste real para la empresa tras deducir IVA e IRPF, y el resto plegado en «+ Info»
   const vDg = serie('DG'), conDg = vDg.filter(x => x > 0), medDg = conDg.length ? conDg.reduce((t, x) => t + x, 0) / conDg.length : 0;
   const ssMov = mvs.filter(x => x.persona === 'SS'), irpfPct = (typeof IMP_PORC_130 === 'number' ? IMP_PORC_130 : 20) / 100;
