@@ -79,8 +79,9 @@ async def main():
                     # V15.63 (Daniel 15/12): una pantalla sin datos no se da por buena; se espera y si sigue vacía cuenta como fallo
                     lon="(v=>{const e=document.getElementById('view-'+v); return e && e.offsetParent!==null ? e.innerText.replace(/Cargando…|Cargando\\.\\.\\./g,'').trim().length : -1;})"
                     n=await pg.evaluate(lon+"('"+vv+"')")
-                    if 0<=n<60:
-                        await pg.wait_for_timeout(20000); n=await pg.evaluate(lon+"('"+vv+"')")
+                    for _ in range(12):   # hasta 60 s más: con 4 pestañas a la vez la carga puede tardar
+                        if not (0<=n<60): break
+                        await pg.wait_for_timeout(5000); n=await pg.evaluate(lon+"('"+vv+"')")
                     if 0<=n<60: res.append({'vista':v,'regla':'no_carga','txt':'La pantalla no cargó sus datos ('+str(n)+' letras)'})
                     r=await pg.evaluate(AUD)
                     for x in r: res.append({'vista':v,'regla':x[0],'txt':x[1]})
