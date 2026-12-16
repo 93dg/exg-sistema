@@ -1028,7 +1028,7 @@ R.htmlRentMaquinas = function(P){
       + (x.parteFlota ? (poolTot > 0 ? Object.entries(D.catPool || {}).sort((a, b) => b[1] - a[1]).map(([c, v]) => v * x.parteFlota / poolTot >= 0.5 ? sr('− ' + esc(c) + ' sin máquina apuntada (por horas)', menos(v * x.parteFlota / poolTot), RJ) : '').join('') : sr('− Parte del resto de la flota (por horas)', menos(x.parteFlota), RJ)) : '')
       + (x.cCoches ? sr('− Coches de empresa (por horas)', menos(x.cCoches), RJ) : '')
       + sr('− Personal (por horas)', menos(x.cPers), RJ) + sr('− Estructura (por horas)', menos(x.cEstr), RJ)
-      + sr('− Amortización', x.amort ? menos(x.amort) : x.sinAmort ? 'falta precio de compra' : menos(0), x.amort ? RJ : null)
+      + sr('− Amortización', x.amort ? menos(x.amort) : x.sinAmort ? 'Falta precio de compra' : menos(0), x.amort ? RJ : null)
       + sr('Beneficio antes de impuestos', eur(x.ben), col(x.ben)) + (x.ben > 0 ? sr('− Impuestos (' + num(R.param.impuesto) + ' %)', menos(x.ben * t), RJ) : '') + sr('Neto al año', eur(x.neto), col(x.neto))
       + (x.h > 0 ? sr('Cobrado por hora', eur(x.tarifa, 2) + '/h') + sr('Coste por hora', eur(x.costeH, 2) + '/h', RJ) + sr('Precio para ganar el ' + m + ' % neto', eur(objH(x), 2) + '/h') : '');
     return '<details class="rt-nd"><summary><div class="rt-sim-r"><span style="flex:1;min-width:0;font-weight:700;">' + esc(x.nombre) + '<small style="display:block;font-size:10.5px;font-weight:700;color:' + (x.h > 0 ? col(x.neto) : 'var(--ink-soft)') + ';">' + sub + '</small></span><span style="text-align:right;white-space:nowrap;"><b>' + (isFinite(x.tarifa) ? eur(x.tarifa, 2) + '/h' : '—') + '</b></span></div></summary><div class="rt-bd">' + cuerpo + '</div></details>';
