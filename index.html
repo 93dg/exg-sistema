@@ -5460,12 +5460,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.71" defer></script>
-<script src="costes/norm.js?v=V15.71" defer></script>
-<script src="ajustes/calc.js?v=V15.71" defer></script>
-<script src="tiempo/tiempo.js?v=V15.71" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.72" defer></script>
+<script src="costes/norm.js?v=V15.72" defer></script>
+<script src="ajustes/calc.js?v=V15.72" defer></script>
+<script src="tiempo/tiempo.js?v=V15.72" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.71</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.72</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5614,7 +5614,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.71</div>
+        <div class="sub" id="version-badge">V15.72</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -14559,7 +14559,7 @@ function flIncRender(){
 async function cargarFlotaIncidencias(){
   if(!sb) return;
   try{
-    const {data,error} = await sb.from('flota_incidencias').select('*,flota(nombre,km_actual,km_fecha)').order('created_at',{ascending:false});
+    const {data,error} = await sb.from('flota_incidencias').select('*,flota(nombre,km_actual,km_fecha,estado)').order('created_at',{ascending:false});
     if(error||!data) return;
     _flInc = data; flIncRender(); try{ if(_recCargado) recRender(); if(typeof _flFichaId !== 'undefined' && _flFichaId) renderFichaMaquina(); }catch(e){}
   }catch(e){}
@@ -15651,7 +15651,7 @@ let _recItems = [], _recItv = null, _recCargado = false;
 // V13.11 (Daniel 02/11: nada en Tareas sin fecha ni vencido): la avería sale con su fecha de revisión (flota_incidencias.revisar); sin fecha sale «Sin fecha» en rojo y la revisión de tareas la saca
 function recAveriasHtml(){   // V12.39 (reporte f409de12): en Tareas solo las averías que urgen (máquina parada o prioridad alta/media), plegadas en una línea como las demás tareas; el detalle, al abrirla
   const hoy = Date.now();
-  return (typeof _flInc !== 'undefined' ? _flInc : []).filter(i => i.estado !== 'resuelta' && (i.tipo === 'averia' || i.tipo === 'mantenimiento') && (i.sigue_trabajando === false || ['alta', 'media'].includes(i.prioridad)))
+  return (typeof _flInc !== 'undefined' ? _flInc : []).filter(i => i.estado !== 'resuelta' && i.flota?.estado !== 'particular' && (i.tipo === 'averia' || i.tipo === 'mantenimiento') && (i.sigue_trabajando === false || ['alta', 'media'].includes(i.prioridad)))
     .sort((a, b) => ((b.sigue_trabajando === false) - (a.sigue_trabajando === false)) || String(a.fecha || '').localeCompare(String(b.fecha || '')))
     .map(i => { const dias = i.fecha ? Math.max(0, Math.floor((hoy - new Date(i.fecha + 'T00:00:00')) / 864e5)) : null, parada = i.sigue_trabajando === false;
       return `<details class="alert-det rec-card t-flota"><summary class="alert-sum"><div class="t"><span class="rec-tit">${flE((i.flota?.nombre || '') + ': ' + String(i.descripcion || '').split(/[.\n]/)[0])}</span><span class="rec-fila"><span class="rec-est" style="--e:${parada ? 'var(--red)' : '#B7791F'}">${parada ? 'Parada' : (FL_INC_TIPO[i.tipo] || 'Avería') + ' · prioridad ' + flE(i.prioridad || '')}</span>${i.revisar ? (() => { const r = Math.round((new Date(i.revisar + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5), [y, m, d] = i.revisar.split('-'); return `<div class="rec-pil ${r < 0 || r <= 1 ? 'roja' : r <= 3 ? 'ambar' : ''}">${recCuando(r, d + '/' + m)}</div>`; })() : `<div class="rec-pil roja">Sin fecha</div>`}</span></div></summary><div class="alert-det-b">${flIncCard(i)}</div></details>`; }).join('');
