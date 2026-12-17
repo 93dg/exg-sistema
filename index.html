@@ -5460,12 +5460,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.72" defer></script>
-<script src="costes/norm.js?v=V15.72" defer></script>
-<script src="ajustes/calc.js?v=V15.72" defer></script>
-<script src="tiempo/tiempo.js?v=V15.72" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.73" defer></script>
+<script src="costes/norm.js?v=V15.73" defer></script>
+<script src="ajustes/calc.js?v=V15.73" defer></script>
+<script src="tiempo/tiempo.js?v=V15.73" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.72</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.73</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5614,7 +5614,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.72</div>
+        <div class="sub" id="version-badge">V15.73</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -14483,8 +14483,10 @@ async function rgCargar(){ const el = document.getElementById('rg-lista'); if(!e
       return `<div class="c2-lbl" style="margin-top:8px;">${TIP[t]}</div>` + g.map(r => `<details class="rg-r"><summary class="gp-pers-f" style="cursor:pointer;"><span>${escHtml(r.regla)}<small>${escHtml(r.como || '')}${r.revisado_at ? ' · ' + fd(r.revisado_at) : ''}</small></span>${pill(r)}</summary>${(r.detalle || []).slice(0, 40).map(d => `<div class="gp-pers-f" style="font-size:12.5px;padding-left:10px;"><span>${escHtml(String(d.txt || ''))}</span></div>`).join('') || '<div class="gp-pers-f" style="font-size:12.5px;padding-left:10px;"><span>Sin fallos</span></div>'}</details>`).join(''); }).join('');
   }catch(e){ el.innerHTML = '<div class="empty">No se pudo cargar</div>'; } }
 function cmSelSync(){ document.querySelectorAll('.cm-sel').forEach(w => { const sl = w.querySelector('select'), b = w.querySelector('b'); if(sl && b && sl.selectedOptions[0]) b.textContent = sl.selectedOptions[0].textContent; }); }
-function cmAjustar(){ document.querySelectorAll('.cm-asig-f').forEach(f => { if(!f.clientWidth) return; let fs = 13; f.style.fontSize = fs + 'px'; while(f.scrollWidth > f.clientWidth + 1 && fs > 9){ fs -= 0.5; f.style.fontSize = fs + 'px'; } });
-  document.querySelectorAll('.cm-doc-t > span').forEach(t => { if(!t.clientWidth) return; const base = Number(t.dataset.fs || (t.dataset.fs = parseFloat(getComputedStyle(t).fontSize))); let fs = base; t.style.fontSize = fs + 'px'; while(t.scrollWidth > t.clientWidth + 1 && fs > base * 0.72){ fs -= 0.5; t.style.fontSize = fs + 'px'; } }); }
+function cmAjustar(){   // V15.73 (Daniel 17/12: «tarda muchísimo»): solo lo que no cabe y de un salto; antes recalculaba todas las filas en cada cambio de pantalla (4-5 s en Control)
+  const fit = (el, base, min) => { if(!el.clientWidth || el.scrollWidth <= el.clientWidth + 1) return; const cur = parseFloat(el.style.fontSize) || base; let fs = Math.max(min, Math.floor(cur * el.clientWidth / el.scrollWidth * 2) / 2); el.style.fontSize = fs + 'px'; if(el.scrollWidth > el.clientWidth + 1 && fs > min) el.style.fontSize = Math.max(min, fs - 0.5) + 'px'; };
+  document.querySelectorAll('.cm-asig-f').forEach(f => fit(f, 13, 9));
+  document.querySelectorAll('.cm-doc-t > span').forEach(t => fit(t, parseFloat(t.dataset.fs || (t.dataset.fs = parseFloat(getComputedStyle(t).fontSize))), 10)); }
 document.addEventListener('change', e => { if(e.target.closest && e.target.closest('.cm-sel')) setTimeout(cmSelSync, 0); });
 document.addEventListener('toggle', () => requestAnimationFrame(cmAjustar), true);
 window.addEventListener('resize', () => requestAnimationFrame(cmAjustar));
@@ -15856,15 +15858,17 @@ function tpPintar(raiz){ try{
 (function cajaIniciar(){
   const caja = e => { for(let n = e.parentElement, k = 0; n && n !== document.body && k < 12; n = n.parentElement, k++){ const cs = getComputedStyle(n); if(/(auto|scroll)/.test(cs.overflowX)) return null; if(parseFloat(cs.borderLeftWidth) > 0 || parseFloat(cs.borderRightWidth) > 0 || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent')) return n; } return null; };
   const fuera = (e, c) => { const q = e.getBoundingClientRect(), r = c.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1 || (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible')); };
-  const ajustar = raiz => { try{ if(typeof cmAjustar === 'function') cmAjustar(); }catch(e){} (raiz.querySelectorAll ? [raiz, ...raiz.querySelectorAll('*')] : []).forEach(e => { if(!e.offsetParent || e.closest('svg,canvas,.no-ajuste') || !e.childNodes.length) return;
-    if(![...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) return; const c = caja(e); if(!c || !fuera(e, c)) return;
+  const ajustar = raiz => { if(raiz.querySelectorAll) [...(raiz.matches && raiz.matches('table') ? [raiz] : []), ...raiz.querySelectorAll('table')].forEach(tb => { const p = tb.parentElement; if(!p || tb.style.tableLayout === 'fixed') return; if(tb.getBoundingClientRect().right > p.getBoundingClientRect().right + 1){ tb.style.tableLayout = 'fixed'; tb.style.width = '100%'; tb.style.minWidth = '0'; tb.querySelectorAll('td,th').forEach(x => { x.style.overflowWrap = 'anywhere'; x.style.whiteSpace = 'normal'; }); } });   // V15.73: tablas más anchas que su caja
+    (raiz.querySelectorAll ? [raiz, ...raiz.querySelectorAll('*')] : []).forEach(e => { if(!e.offsetParent || e.closest('svg,canvas,.no-ajuste') || !e.childNodes.length) return;
+    if(![...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) return; { const q = e.getBoundingClientRect(), pr = e.parentElement ? e.parentElement.getBoundingClientRect() : q; if(q.right <= pr.right + 1 && q.left >= pr.left - 1 && !(e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)) return; }   // V15.73: solo se sube por los padres si de verdad se sale
+    const c = caja(e); if(!c || !fuera(e, c)) return;
     const base = parseFloat(getComputedStyle(e).fontSize); let fs = base; while(fuera(e, c) && fs > base * 0.75){ fs -= 0.5; e.style.fontSize = fs + 'px'; }
     const tb = e.closest('table'); if(fuera(e, c) && tb && tb.style.tableLayout !== 'fixed'){ tb.style.tableLayout = 'fixed'; tb.style.width = '100%'; tb.style.minWidth = '0'; tb.querySelectorAll('td,th').forEach(x => { x.style.overflowWrap = 'anywhere'; x.style.whiteSpace = 'normal'; }); }
     if(fuera(e, c) && !/^T[DH]$/.test(e.tagName)){ const q = e.getBoundingClientRect(), r = c.getBoundingClientRect(); if(getComputedStyle(e).display === 'inline') e.style.display = 'inline-block'; e.style.whiteSpace = 'nowrap'; e.style.maxWidth = Math.max(20, r.right - q.left - 4) + 'px'; e.style.overflow = 'hidden'; e.style.textOverflow = 'ellipsis'; e.style.verticalAlign = 'bottom'; } }); };
-  window.cajaAjustar = ajustar;
+  window.cajaAjustar = raiz => { try{ if(typeof cmAjustar === 'function') cmAjustar(); if(typeof cliAjustar === 'function') (raiz.querySelectorAll ? raiz.querySelectorAll('.cc-fc-bloque > .cc-fc-cli') : []).forEach(cliAjustar); }catch(e){} ajustar(raiz); };
   let cola = new Set(), t = null;
-  const obs = new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => { if(n.nodeType === 1) cola.add(n); })); clearTimeout(t); t = setTimeout(() => { const l = [...cola]; cola = new Set(); requestAnimationFrame(() => l.forEach(n => { try{ if(n.isConnected) ajustar(n); }catch(e){} })); }, 250); });
-  const go = () => { obs.observe(document.body, {childList: true, subtree: true}); document.addEventListener('toggle', e => requestAnimationFrame(() => ajustar(e.target)), true); };
+  const obs = new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => { if(n.nodeType === 1) cola.add(n); })); clearTimeout(t); t = setTimeout(() => { const l = [...cola].filter(n => n.isConnected); cola = new Set(); const set = new Set(l), raices = l.filter(n => { for(let p = n.parentElement; p; p = p.parentElement) if(set.has(p)) return false; return true; }); (window.requestIdleCallback || (f => setTimeout(f, 50)))(() => raices.forEach(n => { try{ ajustar(n); }catch(e){} })); }, 400); });
+  const go = () => { obs.observe(document.body, {childList: true, subtree: true}); document.addEventListener('toggle', e => requestAnimationFrame(() => { try{ if(typeof cmAjustar === 'function' && e.target.closest && e.target.closest('#view-control')) cmAjustar(); }catch(x){} ajustar(e.target); }), true); };
   if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
 (function tpIniciar(){
@@ -21228,7 +21232,7 @@ document.addEventListener('click', ev => { const t = ev.target; if(!t || !t.clos
   if(t.closest('button, a, input, select, label, .fc-estado-wrap, .cc-fc-est, .pago-dd, .doc-ver, .fte-lnk, .fc-fallos, .fc-detalle, .fc-cliente[data-cli], .cc-fc-cli[data-cli]')) return; ev.stopImmediatePropagation(); ev.preventDefault(); fcAlternar(card); }, true);   // V9.02: el nombre del cliente abre su ficha, no despliega la tarjeta
 // V12.52 (reporte 0768ff66): el nombre del cliente de la fila plegada va en una sola línea y, si no cabe, la letra baja hasta que se ve entero
 const _cliAjuste = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(es => es.forEach(e => cliAjustar(e.target.querySelector(':scope > .cc-fc-cli')))) : null;
-function cliAjustar(el){ if(!el || !el.offsetWidth) return; el.style.fontSize = ''; let fs = parseFloat(getComputedStyle(el).fontSize) || 11; while(el.scrollWidth > el.clientWidth && fs > 7.5){ fs -= 0.25; el.style.fontSize = fs + 'px'; } }
+function cliAjustar(el){ if(!el || !el.offsetWidth) return; el.style.fontSize = ''; if(el.scrollWidth <= el.clientWidth) return; const base = parseFloat(getComputedStyle(el).fontSize) || 11; let fs = Math.max(7.5, Math.floor(base * el.clientWidth / el.scrollWidth * 4) / 4); el.style.fontSize = fs + 'px'; while(el.scrollWidth > el.clientWidth && fs > 7.5){ fs -= 0.25; el.style.fontSize = fs + 'px'; } }   // V15.73 (Daniel 17/12: «tarda muchísimo»): mismo ajuste, pero de un salto al tamaño que cabe (antes bajaba de 0,25 en 0,25 y congelaba Gastos 4-5 s)
 function cliVigilar(raiz){ if(!_cliAjuste || !raiz.querySelectorAll) return; const l = raiz.matches && raiz.matches('.cc-fc-bloque') ? [raiz] : raiz.querySelectorAll('.cc-fc-bloque'); l.forEach(b => { if(!b.dataset.cliv){ b.dataset.cliv = '1'; _cliAjuste.observe(b); } }); }
 function fteRecorrer(raiz){ if(!raiz || raiz.nodeType !== 1) return; try{ cliVigilar(raiz); }catch(e){} if(raiz.matches && raiz.matches(FTE_SEL)) fteAplicar(raiz); raiz.querySelectorAll && raiz.querySelectorAll(FTE_SEL).forEach(fteAplicar); }
 (function(){
