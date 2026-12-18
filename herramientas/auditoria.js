@@ -85,7 +85,8 @@
     const rep = [...cuenta.entries()].filter(([, n]) => n > 1).map(([t]) => t);
     if (rep.length >= 2) out.push(['duplicado', 'Bloque repetido en la misma pantalla: ' + rep.slice(0, 3).join(' | ').slice(0, 120)]); }
   // 7) (Daniel 18/12/2026: «quita las flechitas de desplegable/plegable») ninguna flecha de plegar en lo que se ve
-  document.querySelectorAll('summary, .cm-sec-t, h2, h3').forEach(e => { if (!e.offsetParent) return; for (const ps of ['::after', '::before']) { const c = getComputedStyle(e, ps).content || ''; if (/[▾▴▸▼▲►◂]/.test(c)) { const t = 'Flecha de plegar: ' + (e.innerText || '').trim().slice(0, 40); if (!vistos.has(t)) { vistos.add(t); out.push(['flecha_plegar', t]); } } } });
+  { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd; while ((nd = tw.nextNode())) { const e = nd.parentElement; if (e && e.offsetParent && !e.closest('script,style') && /[▾▴▸▼▲]/.test(nd.nodeValue)) { const t = 'Flecha en el texto: ' + nd.nodeValue.trim().slice(0, 40); if (!vistos.has(t)) { vistos.add(t); out.push(['flecha_plegar', t]); } } } }
+  document.querySelectorAll('summary, .cm-sec-t, h2, h3, select, button').forEach(e => { if (!e.offsetParent) return; for (const ps of ['::after', '::before']) { const c = getComputedStyle(e, ps).content || ''; if (/[▾▴▸▼▲►◂]/.test(c)) { const t = 'Flecha de plegar: ' + (e.innerText || '').trim().slice(0, 40); if (!vistos.has(t)) { vistos.add(t); out.push(['flecha_plegar', t]); } } } });
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);
