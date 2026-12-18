@@ -5460,12 +5460,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.81" defer></script>
-<script src="costes/norm.js?v=V15.81" defer></script>
-<script src="ajustes/calc.js?v=V15.81" defer></script>
-<script src="tiempo/tiempo.js?v=V15.81" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.82" defer></script>
+<script src="costes/norm.js?v=V15.82" defer></script>
+<script src="ajustes/calc.js?v=V15.82" defer></script>
+<script src="tiempo/tiempo.js?v=V15.82" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.81</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.82</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5614,7 +5614,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.81</div>
+        <div class="sub" id="version-badge">V15.82</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -28062,6 +28062,7 @@ function impPill(t, k){ return `<span class="imp-pill ${k}">${escHtml(t)}</span>
 // V15.80 (Daniel 18/12: «aparece una raya por línea y no sé qué es cada cosa»): sin proveedor, la fila dice qué es (inicio del concepto), nunca «—»
 function impNombreGasto(d){
   // V15.81 (Daniel 18/12: «no me pongas cobrado por Rafa, ponme qué es»): la fila se identifica sin abrirla: albarán + cliente + obra, o qué retirada/pago es y de quién
+  if(/pr[eé]stamo/i.test(d.categoria || '')) return 'Amortización del préstamo' + (d.client && d.client !== '—' ? ' · ' + d.client : '');
   const c = d.client && d.client !== '—' ? d.client : ''; if(c) return c;
   const num = String(d.num || d.numero || ''), con = String(d.concepto || ''), fc = x => { const m = String(x || '').slice(0, 10).split('-'); return m.length === 3 ? m[2] + '/' + m[1] : ''; };
   const quien = /RAFA|Rafa/.test(num + ' ' + (d.categoria || '')) ? 'Rafa' : /MANOLO|MANUEL|Manuel|Manolo/.test(num + ' ' + (d.categoria || '')) ? 'Manolo' : /DANI|Dani/.test(num + ' ' + con) ? 'Dani' : '';
@@ -28072,7 +28073,7 @@ function impNombreGasto(d){
   if(/JORNALES/i.test(num) || /^jornales/i.test(con)) return 'Jornales de Dani ' + fc(d.dateRaw || d.fecha_devengo);
   const t = con.split(/[:(.]/)[0].trim() || d.categoria || num; return t ? t.charAt(0).toUpperCase() + t.slice(1, 48) : 'Gasto sin descripción'; }
 function impFilaGasto(d, pills, acciones, extra){
-  const mixto = impPct(d) < 1, txtPills = String(pills || '').replace(/<[^>]+>/g, ''), motivo = /no es|inversi|en b/i.test(txtPills);   // plegada solo se ve la pastilla que dice el motivo de no incluir
+  const mixto = impPct(d) < 1, txtPills = String(pills || '').replace(/<[^>]+>/g, ''), motivo = /^(personal|inversi|en b|pr[eé]stamo|no deducible)/i.test(txtPills.trim());   // plegada solo se ve la pastilla que dice el motivo de no incluir
   return `<div class="ct-g ct-exp" onclick="impToggleFila(event, this)"><div class="ct-g1"><span class="ct-prov">${escHtml(impNombreGasto(d))}${motivo ? pills : ''}</span><span class="mono">${impEur(impTotalGasto(d))}<i class="ct-caret">▾</i></span></div><div class="ct-det">${!motivo && pills ? '<div style="margin-top:6px;">' + pills + '</div>' : ''}<div class="ct-g2">${escHtml(d.dateLabel || d.dateRaw || '—')} · ${escHtml(impTratGasto(d))}${d.concepto ? ' · ' + escHtml(String(d.concepto).slice(0, 90)) : ''}</div>${fteHtml(impFuenteTxt(d), impUrlArchivo(d))}` +
     (extra || `<div class="ct-g3">${mixto ? `Se deduce el <b>${impPctTxt(d)} %</b>: ` : ''}Gasto sin IVA <b>${impEur(impGastoDeducible(d))}</b> · IVA deducible <b>${impEur(impIvaDeducible(d))}</b></div>`) +
     (impCuentaEnOtro(d) ? `<div class="ct-g3" style="color:var(--orange);">Fecha del documento de otro trimestre: cuenta aquí. <a href="#" onclick="event.preventDefault();impAsignarPeriodo('${d.id}','${impPeriodoPropio(d).anio}-T${impPeriodoPropio(d).q}')">Devolverlo al ${impPeriodoPropio(d).q}T</a></div>` : '') +
@@ -28216,7 +28217,7 @@ function impPintarApartados(q, anio, D){
   const filaB = (g, incluido) => { const ids = g.items.map(x => x.id).filter(Boolean), fechas = g.items.map(x => x.fecha).filter(Boolean).sort(), rango = fechas.length ? (fechas[0] === fechas[fechas.length - 1] ? fmt(fechas[0]) : fmt(fechas[0]) + ' a ' + fmt(fechas[fechas.length - 1])) : '';
     const pagos = g.items.slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(x => `<div class="ct-g3">${escHtml(fmt(x.fecha))} · <b>${impEur(x.importe)}</b>${x.det ? ' · ' + escHtml(MAY(x.det).slice(0, 40)) : ''}</div>${fteHtml('Banco' + (x.origen === 'fintable' ? ' (Fintable)' : ''), null)}`).join('');
     return `<div class="ct-g ct-exp" onclick="impToggleFila(event, this)"><div class="ct-g1"><span class="ct-prov">${escHtml(g.prov)}${impPill(incluido ? 'Incluido, estimado' : 'No incluido: sin factura', incluido ? 'pend' : 'no')}</span><span class="mono n-warn">${impEur(g.total)}<i class="ct-caret">▾</i></span></div><div class="ct-g2">${g.items.length} ${g.items.length === 1 ? 'pago' : 'pagos'}${rango ? ' · ' + rango : ''}${incluido ? ' · IVA 21 % estimado' : ' · sin factura: no cuenta'}</div><div class="ct-det">${pagos}</div>${ids.length ? `<div class="imp-acc">${incluido ? impBtn('No incluir', `impPendDecision('${ids.join(',')}', false)`) : impBtn('Incluir', `impPendDecision('${ids.join(',')}', true)`, 'primary')}</div>` : ''}</div>`; };
-  const filaJust = d => impFilaGasto(d, impPill('Incluido · falta justificante', 'pend'), impBtn('No incluir', `impDudoso('${d.id}','noempresa')`), null);   // V13.98 (reporte 2710cfa6): botón No incluir
+  const filaJust = d => impFilaGasto(d, impPill('Sin justificante', 'pend'), impBtn('No incluir', `impDudoso('${d.id}','noempresa')`), null);   // V13.98 (reporte 2710cfa6): botón No incluir
   const vacio = t => `<div class="empty" style="padding:12px;">${t}</div>`;
   const S = [
     {id: 'ing', t: 'Ingresos', n: D.fq.length, nota: 'Facturas emitidas: IVA repercutido.', total: suma(D.fq, d => d.total),
@@ -28226,11 +28227,11 @@ function impPintarApartados(q, anio, D){
     {id: 'mix', t: 'Mixtos', n: mixtos.length, total: tot(mixtos), nota: 'Uso mixto (Audi): se deduce solo una parte del gasto y del IVA.',
       html: mixtos.length ? ordena(mixtos).map(d => impFilaGasto(d, impPill('Uso mixto ' + impPctTxt(d) + ' %', 'mixto'), impBtn('100 %', `impPorcentaje('${d.id}', 100)`) + impBtn('50 %', `impPorcentaje('${d.id}', 50)`))).join('') : vacio('Ningún gasto de uso mixto.')},
     {id: 'dsi', t: 'Dudosos incluidos', n: dudSi.length, total: tot(dudSi), nota: 'Cuentan por ahora; falta confirmarlos.',
-      html: dudSi.length ? ordena(dudSi).map(d => impFilaGasto(d, impPill('Dudoso · cuenta por ahora', 'dudoso'), impBtn('Es de la empresa', `impDudoso('${d.id}','empresa')`, 'primary') + impBtn('Quitar', `impDudoso('${d.id}','sacar')`))).join('') : vacio('Ningún dudoso incluido.')},
+      html: dudSi.length ? ordena(dudSi).map(d => impFilaGasto(d, impPill('Dudoso', 'dudoso'), impBtn('Es de la empresa', `impDudoso('${d.id}','empresa')`, 'primary') + impBtn('Quitar', `impDudoso('${d.id}','sacar')`))).join('') : vacio('Ningún dudoso incluido.')},
     {id: 'dno', t: 'Dudosos no incluidos', n: dudNo.length, total: tot(dudNo), nota: 'No cuentan hasta decidir. Puedes incluirlos ya.',
-      html: dudNo.length ? ordena(dudNo).map(d => impFilaGasto(d, impPill('Dudoso · no cuenta', 'dudoso'), impBtn('Incluir ya', `impDudoso('${d.id}','incluir')`) + impBtn('Es de la empresa', `impDudoso('${d.id}','empresa')`, 'primary') + impBtn('No es de la empresa', `impDudoso('${d.id}','noempresa')`), `<div class="ct-g3">Si cuenta: gasto sin IVA <b>${impEur(impGastoDeducible(d))}</b> · IVA deducible <b>${impEur(impIvaDeducible(d))}</b>${impPct(d) < 1 ? ' · uso mixto ' + impPctTxt(d) + ' %' : ''}</div>`)).join('') : vacio('Ningún dudoso sin incluir.')},
+      html: dudNo.length ? ordena(dudNo).map(d => impFilaGasto(d, impPill('Dudoso', 'dudoso'), impBtn('Incluir ya', `impDudoso('${d.id}','incluir')`) + impBtn('Es de la empresa', `impDudoso('${d.id}','empresa')`, 'primary') + impBtn('No es de la empresa', `impDudoso('${d.id}','noempresa')`), `<div class="ct-g3">Si cuenta: gasto sin IVA <b>${impEur(impGastoDeducible(d))}</b> · IVA deducible <b>${impEur(impIvaDeducible(d))}</b>${impPct(d) < 1 ? ' · uso mixto ' + impPctTxt(d) + ' %' : ''}</div>`)).join('') : vacio('Ningún dudoso sin incluir.')},
     {id: 'noinc', t: 'Gastos no incluidos', n: noInc.length + enB.length + cero.length, total: tot(noInc) + tot(enB) + tot(cero), nota: 'Gastos apuntados que no van al gestor: pagos personales, en B o capital del préstamo. Cada uno dice el motivo.',
-      html: (noInc.length || enB.length || cero.length) ? ordena(cero).map(d => impFilaGasto(d, impPill(/pr[eé]stamo/i.test(d.categoria || '') ? 'Capital del préstamo: no es gasto' : 'No deducible (0 %)', 'no'), impBtn('Se deduce 100 %', `impPorcentaje('${d.id}', 100)`))).join('') + ordena(noInc).map(d => impFilaGasto(d, d.categoria === 'Compra de vehículos' ? impPill('Inversión: compra de vehículo', 'no') : impPill('No es de la empresa', 'no'), d.categoria === 'Compra de vehículos' ? '' : impBtn('Sí es de la empresa', `impDudoso('${d.id}','empresa')`), `<div class="ct-g3">${d.categoria === 'Compra de vehículos' ? 'Es una inversión, no un gasto del trimestre.' : 'Marcado como no relacionado con la actividad.'}</div>`)).join('') + ordena(enB).map(d => impFilaGasto(d, impPill('En B: no se declara', 'b'), '', `<div class="ct-g3">Contabilidad en B: cuenta como control, no entra en los impuestos ni va al gestor.</div>`)).join('') : vacio('Ningún gasto sin incluir.')},
+      html: (noInc.length || enB.length || cero.length) ? ordena(cero).map(d => impFilaGasto(d, impPill(/pr[eé]stamo/i.test(d.categoria || '') ? 'Préstamo' : 'No deducible', 'no'), impBtn('Se deduce 100 %', `impPorcentaje('${d.id}', 100)`))).join('') + ordena(noInc).map(d => impFilaGasto(d, d.categoria === 'Compra de vehículos' ? impPill('Inversión', 'no') : impPill('Personal', 'no'), d.categoria === 'Compra de vehículos' ? '' : impBtn('Sí es de la empresa', `impDudoso('${d.id}','empresa')`), `<div class="ct-g3">${d.categoria === 'Compra de vehículos' ? 'Es una inversión, no un gasto del trimestre.' : 'Marcado como no relacionado con la actividad.'}</div>`)).join('') + ordena(enB).map(d => impFilaGasto(d, impPill('En B', 'b'), '', `<div class="ct-g3">Contabilidad en B: cuenta como control, no entra en los impuestos ni va al gestor.</div>`)).join('') : vacio('Ningún gasto sin incluir.')},
     {id: 'pinc', t: 'Gastos sin factura incluidos', n: pendJust.length + incB.reduce((s, g) => s + g.items.length, 0), total: tot(pendJust) + suma(incB, g => g.total), nota: 'Cuentan, pero falta la factura o el justificante: se piden al cerrar el trimestre.',
       html: (pendJust.length || incB.length) ? ordena(pendJust).map(filaJust).join('') + incB.map(g => filaB(g, true)).join('') : vacio(banco ? 'Nada pendiente de factura entre lo que cuenta.' : 'Cargando el banco…')},
     {id: 'pno', t: 'Gastos sin factura no incluidos', n: noB.reduce((s, g) => s + g.items.length, 0), total: suma(noB, g => g.total), nota: 'Solo los pagos sin factura con fuerte sospecha de no ser de la empresa o sin justificante posible. Los demás cuentan.',

@@ -38,6 +38,16 @@ def coloquial(txt, f):
         for m in list(COLOQUIAL.finditer(s)) + list(COLOQUIAL_MAY.finditer(s)):
                 out.append({'f': f, 'regla': 'texto-coloquial', 'txt': s.strip()[max(0, m.start() - 60):m.end() + 60]})
     return out
+
+# 18/12/2026 (Daniel: «son etiquetas, no frases; tiene que estar prohibido poner frases en las etiquetas»): una pastilla/etiqueta tiene como mucho 2 palabras y 16 letras
+ETIQ = re.compile(r"\bimpPill\(\s*'([^']+)'")
+def etiquetas(txt, f):
+    out = []
+    for m in ETIQ.finditer(txt):
+        t = m.group(1).strip()
+        if len(t) > 16 or len(t.split()) > 2:
+            out.append({'f': f, 'regla': 'etiqueta-frase', 'txt': t})
+    return out
 def hallazgos():
     out = []
     for f in FICHEROS:
@@ -45,6 +55,7 @@ def hallazgos():
         if not os.path.exists(ruta): continue
         out += relleno_naranja(open(ruta, encoding='utf-8').read(), f)
         out += coloquial(open(ruta, encoding='utf-8').read(), f)
+        out += etiquetas(open(ruta, encoding='utf-8').read(), f)
         for n, linea in enumerate(open(ruta, encoding='utf-8').read().split('\n'), 1):
             for clave, _, rx in REGLAS:
                 if clave == 'tabla-en-rent' and not f.endswith('rent.js'): continue
@@ -57,6 +68,7 @@ def cuenta(h):
     for x in h: c[x['f'] + '|' + x['regla']] = c.get(x['f'] + '|' + x['regla'], 0) + 1
     return c
 DESC = {c: d for c, d, _ in REGLAS}
+DESC['etiqueta-frase'] = 'Etiqueta con una frase: máximo 2 palabras (Daniel 18/12)'
 DESC['texto-coloquial'] = 'Texto coloquial en la web: escríbelo en registro profesional, no copies cómo lo dice Daniel (reporte 906b6061)'
 DESC['relleno-naranja-en-seleccionado'] = 'Seleccionado = SOLO borde naranja, nunca relleno naranja (guía 1)'
 def nombre_fila_plegada():
