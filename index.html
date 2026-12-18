@@ -5460,12 +5460,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.76" defer></script>
-<script src="costes/norm.js?v=V15.76" defer></script>
-<script src="ajustes/calc.js?v=V15.76" defer></script>
-<script src="tiempo/tiempo.js?v=V15.76" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.77" defer></script>
+<script src="costes/norm.js?v=V15.77" defer></script>
+<script src="ajustes/calc.js?v=V15.77" defer></script>
+<script src="tiempo/tiempo.js?v=V15.77" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.76</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.77</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5614,7 +5614,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.76</div>
+        <div class="sub" id="version-badge">V15.77</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15395,7 +15395,9 @@ async function ccMesCargar(){
   const filaD = (l, v, det, cls, chipH) => `<details class="cm-det cm-det-in"><summary><div class="cm-row"><span>${l}</span><span class="cm-row-v">${chipH || ''}<b class="${cls || ''}">${v}</b></span></div></summary><div class="cm-desg">${det || '<div class="cm-mini">Sin movimientos</div>'}</div></details>`;
   // V15.15 (Daniel 07/12: «todo tiene que estar interconectado»): cada movimiento dice de qué es (factura enlazada, contrato o comercio) y, si tiene factura, al tocarlo se abre
   const movs = (arr) => (arr || []).map(m => { const h = item(escHtml(m.texto || ''), eur(m.importe), fd(m.fecha) + (m.sub ? ' · ' + escHtml(m.sub) : ''));
-    return m.doc_id ? `<div class="cm-link" onclick="openDocumentViewer('${m.doc_id}')">${h}</div>` : h; }).join('');
+    // V15.77 (Daniel 18/12: «cuando le dé, que me diga qué es; si no lo sabe, no se pone nada»): al tocar, la explicación conocida debajo
+    if(m.doc_id) return `<div class="cm-link" onclick="openDocumentViewer('${m.doc_id}')">${h}</div>`;
+    return m.que ? `<details class="cm-det cm-det-in cm-mov-que"><summary>${h}</summary><div class="cm-mini">${escHtml(m.que)}</div></details>` : h; }).join('');
   let r = null, saldo = null, saldoF = '', dm = null;
   // V15.31: si la base va cargada y falla, se reintenta dos veces antes de decir «No se pudo cargar»
   for(let i = 0; i < 3 && !r; i++){ try{ const {data, error} = await sb.rpc('resumen_control_mes', {p_meses: 12}); if(error) throw error; r = data; }catch(e){ if(i < 2) await new Promise(f => setTimeout(f, 1500)); } }
@@ -15404,7 +15406,7 @@ async function ccMesCargar(){
   const detalle = async mes => { try{ const {data} = await sb.rpc('detalle_mes', {p_mes: mes}); return data || {}; }catch(e){ return {}; } };
   dm = await detalle(mesAct);
   try{ const {data: a} = await sb.from('sistema').select('data').eq('tipo', 'alerta_banco').not('data->>saldo', 'is', null).order('data->>ts', {ascending: false}).limit(1);
-       const av = a && a[0] && a[0].data, fin = dm.saldo; if(av && (!fin || String(av.ts).slice(0, 10) >= fin.fecha)){ saldo = av.saldo; saldoF = 'Aviso del banco del ' + fd(av.ts); } else if(fin){ saldo = fin.saldo; saldoF = 'Último movimiento del banco: ' + fd(fin.fecha) + ' · ' + escHtml(fin.texto || ''); } }catch(e){}
+       const av = a && a[0] && a[0].data, fin = dm.saldo; if(av && (!fin || String(av.ts).slice(0, 10) >= fin.fecha)){ saldo = av.saldo; saldoF = 'Saldo según el aviso del banco del ' + fd(av.ts) + ' a las ' + new Date(av.ts).toTimeString().slice(0, 5); } else if(fin){ saldo = fin.saldo; saldoF = 'Último movimiento del banco: ' + fd(fin.fecha) + ' · ' + escHtml(fin.texto || ''); } }catch(e){}
   const meses = (r && r.meses) || [], act = meses[0] || {};
   let prev = [];   // V15.75 (reporte 18/12): la media de referencia es la de los 3 meses con datos anteriores al mes que se ve
   const prevDe = m => meses.filter(x => String(x.mes) < String(m.mes) && (Number(x.ingresos || 0) || Number(x.gastos || 0))).slice(0, 3);
@@ -15418,14 +15420,17 @@ async function ccMesCargar(){
     return filaD('Ingresos cobrados', eur(m.ingresos), ing + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('ingresos'))}</div>` + mediaDet('ingresos') : ''), 'n-pos', conChip ? chip(Number(m.ingresos || 0), media('ingresos'), true) : '')
       + filaD('Gastos sin personal', eur(m.gastos), movs(d.gastos) + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('gastos'))}</div>` + mediaDet('gastos') : ''), 'n-neg', conChip ? chip(Number(m.gastos || 0), media('gastos'), false) : '')
       + filaD('Resultado', eur(res(m)), item('Ingresos cobrados', eur(m.ingresos)) + item('Gastos sin personal', '− ' + eur(m.gastos)) + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('ingresos') - media('gastos'))}</div>` + mediaDet('res') : ''), res(m) >= 0 ? 'n-pos' : 'n-neg', conChip ? chip(res(m), media('ingresos') - media('gastos'), true) : ''); };
-  let h = saldo != null ? `<div class="cm-hero"><span class="cm-lbl">Dinero en cuenta</span><span class="cm-big">${eur(saldo)}</span></div>` : '';   // V15.34 (reporte 09/12): sin la línea «Aviso del banco», ya lo dice el sello
+  let h = saldo != null ? `<div class="cm-hero"><span class="cm-lbl">Dinero en cuenta</span><span class="cm-big">${eur(saldo)}</span></div>${saldoF ? `<div class="cm-sello">${saldoF}</div>` : ''}` : '';   // V15.77: de cuándo es el saldo   // V15.34 (reporte 09/12): sin la línea «Aviso del banco», ya lo dice el sello
   // V15.75 (reporte 461f8b37, Daniel 18/12: «esto lo pones aquí y quitas el apartado de arriba, así no hay dos iguales»): el mes solo una vez, debajo del gráfico, con su % frente a la media
   const doce = meses.slice().reverse(), mx = Math.max(1, ...doce.map(m => Math.max(Number(m.ingresos || 0), Number(m.gastos || 0))));
   const W = 340, H = 130, cw = W / doce.length, bw = Math.max(4, cw / 2 - 4);
   const svg = `<svg viewBox="0 0 ${W} ${H + 16}" class="cm-chart">` + doce.map((m, i) => { const x = i * cw + (cw - bw * 2 - 2) / 2, hi = Math.round(Number(m.ingresos || 0) / mx * H), hg = Math.round(Number(m.gastos || 0) / mx * H);
       return `<g class="cm-col" data-i="${i}"><rect x="${i * cw}" y="0" width="${cw}" height="${H + 16}" fill="transparent"/><rect x="${x}" y="${H - hi}" width="${bw}" height="${Math.max(hi, 1)}" rx="2" fill="var(--green)"/><rect x="${x + bw + 2}" y="${H - hg}" width="${bw}" height="${Math.max(hg, 1)}" rx="2" fill="var(--red)"/><text x="${i * cw + cw / 2}" y="${H + 12}" text-anchor="middle">${MES_NOM[Number(String(m.mes).slice(5, 7)) - 1].slice(0, 3)}</text></g>`; }).join('') + `</svg>`;
   h += `<div class="cm-tile"><div class="cm-tile-t">Últimos 12 meses <span><i class="cm-dot" style="background:var(--green)"></i>Ingresos <i class="cm-dot" style="background:var(--red)"></i>Gastos sin personal · toca un mes</span></div>${svg}<div id="cm-chart-sel"></div></div>`;
-  bm.innerHTML = exgSello() + `<div id="cm-enlaces"></div>` + h;
+  // V15.77 (Daniel 18/12: «pone actualizado con la hora de hoy y es mentira»): el sello dice de cuándo es el último dato del banco, no la hora de abrir la app
+  let ultBanco = null; try{ const {data: ua} = await sb.from('movimientos_banco').select('fecha,created_at').order('created_at', {ascending: false}).limit(1); ultBanco = ua && ua[0]; }catch(e){}
+  const selloBanco = ultBanco ? `<div class="cm-sello">Datos del banco hasta el ${fd(ultBanco.created_at)} a las ${new Date(ultBanco.created_at).toTimeString().slice(0, 5)} (solo llegan los avisos del banco)</div>` : exgSello();
+  bm.innerHTML = selloBanco + `<div id="cm-enlaces"></div>` + h;
   enlPintar(item, filaD);   // V15.57 REGLA DE ORO (Daniel 15/12): lo que está suelto, arriba del todo y cada fila lleva a su sitio
   const sel = document.getElementById('cm-chart-sel');
   const ver = async i => { const m = doce[i]; if(!m || !sel) return; bm.querySelectorAll('.cm-col').forEach(g => g.classList.toggle('on', Number(g.dataset.i) === i));
