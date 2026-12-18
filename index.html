@@ -5460,12 +5460,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.80" defer></script>
-<script src="costes/norm.js?v=V15.80" defer></script>
-<script src="ajustes/calc.js?v=V15.80" defer></script>
-<script src="tiempo/tiempo.js?v=V15.80" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.81" defer></script>
+<script src="costes/norm.js?v=V15.81" defer></script>
+<script src="ajustes/calc.js?v=V15.81" defer></script>
+<script src="tiempo/tiempo.js?v=V15.81" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.80</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.81</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5614,7 +5614,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.80</div>
+        <div class="sub" id="version-badge">V15.81</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -28060,7 +28060,17 @@ function impPlegAplicar(){ document.querySelectorAll('#view-impuestos details.im
 document.addEventListener('toggle', ev => { const det = ev.target; if(!det || !det.matches || !det.matches('#view-impuestos details.imp-det')) return; const k = det.id || (det.dataset.ap ? 'ap:' + det.dataset.ap : ''); if(!k || _impPleg[k] === det.open) return; _impPleg[k] = det.open; try{ if(sb) sb.from('filtros_persistentes').upsert({container_id: 'imp-pleg', valor: JSON.stringify(_impPleg)}, {onConflict: 'container_id'}).then(() => {}); }catch(e){} }, true);
 function impPill(t, k){ return `<span class="imp-pill ${k}">${escHtml(t)}</span>`; }
 // V15.80 (Daniel 18/12: «aparece una raya por línea y no sé qué es cada cosa»): sin proveedor, la fila dice qué es (inicio del concepto), nunca «—»
-function impNombreGasto(d){ const c = d.client && d.client !== '—' ? d.client : ''; if(c) return c; const t = String(d.concepto || d.categoria || d.num || '').split(/[:(.]/)[0].trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1, 48) : 'Gasto sin descripción'; }
+function impNombreGasto(d){
+  // V15.81 (Daniel 18/12: «no me pongas cobrado por Rafa, ponme qué es»): la fila se identifica sin abrirla: albarán + cliente + obra, o qué retirada/pago es y de quién
+  const c = d.client && d.client !== '—' ? d.client : ''; if(c) return c;
+  const num = String(d.num || d.numero || ''), con = String(d.concepto || ''), fc = x => { const m = String(x || '').slice(0, 10).split('-'); return m.length === 3 ? m[2] + '/' + m[1] : ''; };
+  const quien = /RAFA|Rafa/.test(num + ' ' + (d.categoria || '')) ? 'Rafa' : /MANOLO|MANUEL|Manuel|Manolo/.test(num + ' ' + (d.categoria || '')) ? 'Manolo' : /DANI|Dani/.test(num + ' ' + con) ? 'Dani' : '';
+  const alb = (num.match(/-(A\d+)\b/) || con.match(/\b(A\d{1,3})\b/) || [])[1];
+  if(alb){ const a = Object.values(documentosRealesById || {}).find(x => (x.num || x.numero) === alb && (x.type || x.tipo) === 'albaran');
+    const cli = a ? (a.client || '') : '', ob = a ? (a.obra_texto || '') : ''; return [alb, cli, ob].filter(Boolean).join(' · ') + (quien ? ' (' + quien + ')' : ''); }
+  if(/CAJERO|RETIRADA/i.test(num) || /retirada de cajero/i.test(con)) return 'Retirada de cajero ' + fc(d.dateRaw || d.fecha_devengo) + (quien ? ' · ' + quien : '');
+  if(/JORNALES/i.test(num) || /^jornales/i.test(con)) return 'Jornales de Dani ' + fc(d.dateRaw || d.fecha_devengo);
+  const t = con.split(/[:(.]/)[0].trim() || d.categoria || num; return t ? t.charAt(0).toUpperCase() + t.slice(1, 48) : 'Gasto sin descripción'; }
 function impFilaGasto(d, pills, acciones, extra){
   const mixto = impPct(d) < 1, txtPills = String(pills || '').replace(/<[^>]+>/g, ''), motivo = /no es|inversi|en b/i.test(txtPills);   // plegada solo se ve la pastilla que dice el motivo de no incluir
   return `<div class="ct-g ct-exp" onclick="impToggleFila(event, this)"><div class="ct-g1"><span class="ct-prov">${escHtml(impNombreGasto(d))}${motivo ? pills : ''}</span><span class="mono">${impEur(impTotalGasto(d))}<i class="ct-caret">▾</i></span></div><div class="ct-det">${!motivo && pills ? '<div style="margin-top:6px;">' + pills + '</div>' : ''}<div class="ct-g2">${escHtml(d.dateLabel || d.dateRaw || '—')} · ${escHtml(impTratGasto(d))}${d.concepto ? ' · ' + escHtml(String(d.concepto).slice(0, 90)) : ''}</div>${fteHtml(impFuenteTxt(d), impUrlArchivo(d))}` +
