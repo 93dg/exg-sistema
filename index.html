@@ -5460,12 +5460,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.79" defer></script>
-<script src="costes/norm.js?v=V15.79" defer></script>
-<script src="ajustes/calc.js?v=V15.79" defer></script>
-<script src="tiempo/tiempo.js?v=V15.79" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.80" defer></script>
+<script src="costes/norm.js?v=V15.80" defer></script>
+<script src="ajustes/calc.js?v=V15.80" defer></script>
+<script src="tiempo/tiempo.js?v=V15.80" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.79</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.80</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5614,7 +5614,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.79</div>
+        <div class="sub" id="version-badge">V15.80</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -28059,9 +28059,11 @@ async function impPlegLeer(){ if(_impPlegLeido || !sb) return; _impPlegLeido = t
 function impPlegAplicar(){ document.querySelectorAll('#view-impuestos details.imp-det[id]').forEach(det => { const v = det.id in _impPleg ? _impPleg[det.id] : det.id === 'imp-det-sim'; if(det.open !== v) det.open = v; }); }
 document.addEventListener('toggle', ev => { const det = ev.target; if(!det || !det.matches || !det.matches('#view-impuestos details.imp-det')) return; const k = det.id || (det.dataset.ap ? 'ap:' + det.dataset.ap : ''); if(!k || _impPleg[k] === det.open) return; _impPleg[k] = det.open; try{ if(sb) sb.from('filtros_persistentes').upsert({container_id: 'imp-pleg', valor: JSON.stringify(_impPleg)}, {onConflict: 'container_id'}).then(() => {}); }catch(e){} }, true);
 function impPill(t, k){ return `<span class="imp-pill ${k}">${escHtml(t)}</span>`; }
+// V15.80 (Daniel 18/12: «aparece una raya por línea y no sé qué es cada cosa»): sin proveedor, la fila dice qué es (inicio del concepto), nunca «—»
+function impNombreGasto(d){ const c = d.client && d.client !== '—' ? d.client : ''; if(c) return c; const t = String(d.concepto || d.categoria || d.num || '').split(/[:(.]/)[0].trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1, 48) : 'Gasto sin descripción'; }
 function impFilaGasto(d, pills, acciones, extra){
   const mixto = impPct(d) < 1, txtPills = String(pills || '').replace(/<[^>]+>/g, ''), motivo = /no es|inversi|en b/i.test(txtPills);   // plegada solo se ve la pastilla que dice el motivo de no incluir
-  return `<div class="ct-g ct-exp" onclick="impToggleFila(event, this)"><div class="ct-g1"><span class="ct-prov">${escHtml(d.client || '—')}${motivo ? pills : ''}</span><span class="mono">${impEur(impTotalGasto(d))}<i class="ct-caret">▾</i></span></div><div class="ct-det">${!motivo && pills ? '<div style="margin-top:6px;">' + pills + '</div>' : ''}<div class="ct-g2">${escHtml(d.dateLabel || d.dateRaw || '—')} · ${escHtml(impTratGasto(d))}${d.concepto ? ' · ' + escHtml(String(d.concepto).slice(0, 90)) : ''}</div>${fteHtml(impFuenteTxt(d), impUrlArchivo(d))}` +
+  return `<div class="ct-g ct-exp" onclick="impToggleFila(event, this)"><div class="ct-g1"><span class="ct-prov">${escHtml(impNombreGasto(d))}${motivo ? pills : ''}</span><span class="mono">${impEur(impTotalGasto(d))}<i class="ct-caret">▾</i></span></div><div class="ct-det">${!motivo && pills ? '<div style="margin-top:6px;">' + pills + '</div>' : ''}<div class="ct-g2">${escHtml(d.dateLabel || d.dateRaw || '—')} · ${escHtml(impTratGasto(d))}${d.concepto ? ' · ' + escHtml(String(d.concepto).slice(0, 90)) : ''}</div>${fteHtml(impFuenteTxt(d), impUrlArchivo(d))}` +
     (extra || `<div class="ct-g3">${mixto ? `Se deduce el <b>${impPctTxt(d)} %</b>: ` : ''}Gasto sin IVA <b>${impEur(impGastoDeducible(d))}</b> · IVA deducible <b>${impEur(impIvaDeducible(d))}</b></div>`) +
     (impCuentaEnOtro(d) ? `<div class="ct-g3" style="color:var(--orange);">Fecha del documento de otro trimestre: cuenta aquí. <a href="#" onclick="event.preventDefault();impAsignarPeriodo('${d.id}','${impPeriodoPropio(d).anio}-T${impPeriodoPropio(d).q}')">Devolverlo al ${impPeriodoPropio(d).q}T</a></div>` : '') +
     (acciones ? `<div class="imp-acc">${acciones}</div>` : '') + `</div></div>`;
@@ -28217,11 +28219,11 @@ function impPintarApartados(q, anio, D){
       html: dudSi.length ? ordena(dudSi).map(d => impFilaGasto(d, impPill('Dudoso · cuenta por ahora', 'dudoso'), impBtn('Es de la empresa', `impDudoso('${d.id}','empresa')`, 'primary') + impBtn('Quitar', `impDudoso('${d.id}','sacar')`))).join('') : vacio('Ningún dudoso incluido.')},
     {id: 'dno', t: 'Dudosos no incluidos', n: dudNo.length, total: tot(dudNo), nota: 'No cuentan hasta decidir. Puedes incluirlos ya.',
       html: dudNo.length ? ordena(dudNo).map(d => impFilaGasto(d, impPill('Dudoso · no cuenta', 'dudoso'), impBtn('Incluir ya', `impDudoso('${d.id}','incluir')`) + impBtn('Es de la empresa', `impDudoso('${d.id}','empresa')`, 'primary') + impBtn('No es de la empresa', `impDudoso('${d.id}','noempresa')`), `<div class="ct-g3">Si cuenta: gasto sin IVA <b>${impEur(impGastoDeducible(d))}</b> · IVA deducible <b>${impEur(impIvaDeducible(d))}</b>${impPct(d) < 1 ? ' · uso mixto ' + impPctTxt(d) + ' %' : ''}</div>`)).join('') : vacio('Ningún dudoso sin incluir.')},
-    {id: 'noinc', t: 'No incluidos', n: noInc.length + enB.length + cero.length, total: tot(noInc) + tot(enB) + tot(cero), nota: 'No van al gestor. Cada uno dice el motivo.',
+    {id: 'noinc', t: 'Gastos no incluidos', n: noInc.length + enB.length + cero.length, total: tot(noInc) + tot(enB) + tot(cero), nota: 'Gastos apuntados que no van al gestor: pagos personales, en B o capital del préstamo. Cada uno dice el motivo.',
       html: (noInc.length || enB.length || cero.length) ? ordena(cero).map(d => impFilaGasto(d, impPill(/pr[eé]stamo/i.test(d.categoria || '') ? 'Capital del préstamo: no es gasto' : 'No deducible (0 %)', 'no'), impBtn('Se deduce 100 %', `impPorcentaje('${d.id}', 100)`))).join('') + ordena(noInc).map(d => impFilaGasto(d, d.categoria === 'Compra de vehículos' ? impPill('Inversión: compra de vehículo', 'no') : impPill('No es de la empresa', 'no'), d.categoria === 'Compra de vehículos' ? '' : impBtn('Sí es de la empresa', `impDudoso('${d.id}','empresa')`), `<div class="ct-g3">${d.categoria === 'Compra de vehículos' ? 'Es una inversión, no un gasto del trimestre.' : 'Marcado como no relacionado con la actividad.'}</div>`)).join('') + ordena(enB).map(d => impFilaGasto(d, impPill('En B: no se declara', 'b'), '', `<div class="ct-g3">Contabilidad en B: cuenta como control, no entra en los impuestos ni va al gestor.</div>`)).join('') : vacio('Ningún gasto sin incluir.')},
-    {id: 'pinc', t: 'Sin factura incluidos', n: pendJust.length + incB.reduce((s, g) => s + g.items.length, 0), total: tot(pendJust) + suma(incB, g => g.total), nota: 'Cuentan, pero falta la factura o el justificante: se piden al cerrar el trimestre.',
+    {id: 'pinc', t: 'Gastos sin factura incluidos', n: pendJust.length + incB.reduce((s, g) => s + g.items.length, 0), total: tot(pendJust) + suma(incB, g => g.total), nota: 'Cuentan, pero falta la factura o el justificante: se piden al cerrar el trimestre.',
       html: (pendJust.length || incB.length) ? ordena(pendJust).map(filaJust).join('') + incB.map(g => filaB(g, true)).join('') : vacio(banco ? 'Nada pendiente de factura entre lo que cuenta.' : 'Cargando el banco…')},
-    {id: 'pno', t: 'Sin factura no incluidos', n: noB.reduce((s, g) => s + g.items.length, 0), total: suma(noB, g => g.total), nota: 'Solo los pagos sin factura con fuerte sospecha de no ser de la empresa o sin justificante posible. Los demás cuentan.',
+    {id: 'pno', t: 'Gastos sin factura no incluidos', n: noB.reduce((s, g) => s + g.items.length, 0), total: suma(noB, g => g.total), nota: 'Solo los pagos sin factura con fuerte sospecha de no ser de la empresa o sin justificante posible. Los demás cuentan.',
       html: noB.length ? noB.map(g => filaB(g, false)).join('') : vacio(banco ? (P.conExtracto ? 'Ningún pago del banco sin factura en este trimestre.' : 'No hay pagos del banco cargados en este trimestre.') : 'Cargando el banco…')}
   ];
   cont.innerHTML = S.filter(s => s.n > 0).map(s => `<details class="imp-det" data-ap="${s.id}" ${_impAbiertos.has(s.id) ? 'open' : ''}><summary><span>${escHtml(s.t)} (${s.n}${s.n ? ' · ' + impEur(s.total) : ''})</span></summary><div class="imp-det-body"><div class="imp-pend-nota">${escHtml(s.nota)}</div>${s.html}</div></details>`).join('');
