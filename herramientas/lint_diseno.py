@@ -28,7 +28,7 @@ def relleno_naranja(txt, f):
 # se escriben en registro profesional; nunca se copia literalmente cómo habla Daniel al dar instrucciones.
 # Solo mira el código (se quitan los comentarios, donde sí se citan sus palabras).
 COLOQUIAL = re.compile(r"\b(?:me toca|te toca|nos toca|cosas|de golpe|un montón|mogollón|follón|chapuz\w*|joder|coño|put[oa]s?|mierda|curro|pasta|guay|cutre|lo de abajo|lo de arriba|tu padre|mi padre|ya te digo|o sea|esta gente|la gente|gente pagada|lo de dos|lo de hoy|echan sus|se lleva|vs hoy|desgrav\w*|cobráis|lo que deja|que más dejan|limpio al año|limpio (?:para|real|tras|de la obra|de cada)|% limpio|para la familia|se podría hacer|se trabajaría|de qué trabajos sale|de dónde sale|\(la paga la empresa\)|\(la pagó la empresa\)|de quién es|elige de quién|sin dueño|le corresponde|les corresponde|lo tiene \w+|tiene que darle|tienes que|te faltan?|ya entregado|darle a|quítale|ponle|apúntalo)\b", re.I)   # 11/12/2026 (Daniel: «¿dónde coño se ha visto poner de quién es?», «pon Corresponde a MG»)   # 02/11/2026 (Daniel: «¿limpio? es neto»; «¿familia te parece lenguaje pro?»)   # 20/10/2026 (Daniel: «si hay una regla que dijimos hace poco, que no más cosas coloquiales»): frases del simulador
-COLOQUIAL_MAY = re.compile(r"\bVale,|\bVale con\b|\bNO con\b")
+COLOQUIAL_MAY = re.compile(r"\bVale,|\bVale con\b|\bNO con\b|[>'`]\s*Lo que [a-záéíóúñ]")   # 18/12/2026 (reporte 427f5a44, Daniel: «Lo que NOOOO · Recibido por mes»): títulos y etiquetas en registro profesional, nunca «Lo que…»
 COMENT = re.compile(r'(^|[\s;{}(,])//.*$|/\*.*?\*/|<!--.*?-->')
 def coloquial(txt, f):
     out = []

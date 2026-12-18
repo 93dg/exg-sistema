@@ -77,6 +77,13 @@
     const fuera = q.right > r.right + 2 || q.left < r.left - 2 || e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX === 'visible' && e.clientWidth > 0;
     if (fuera) { const t = 'Se sale de su caja: ' + (e.tagName + '.' + String(e.className || '').slice(0, 30) + ' ') + ((e.innerText || e.value || '').replace(/\s+/g, ' ').trim().slice(0, 50)); if (!vistos.has(t)) { vistos.add(t); out.push(['fuera_caja', t]); } }
   });
+  // 6) (Daniel 18/12/2026, reporte 461f8b37: «así no hay dos iguales») un mismo bloque de cifras no sale dos veces en la pantalla:
+  // si dos o más filas «etiqueta + importe» idénticas aparecen repetidas en la misma vista, es redundancia
+  { const vista = document.querySelector('.view.active, .vista.activa, main') || document.body, cuenta = new Map();
+    vista.querySelectorAll('.cm-row, .cm-doc-t, .fila, .imp-k, .cc-row').forEach(e => { if (!e.offsetParent || e.closest('.cm-desg,#busq-ov')) return;
+      const t = (e.innerText || '').replace(/[+−-]?\d+\s*%/g, '')   /* sin los % de comparación */.replace(/\s+/g, ' ').trim(); if (t.length > 90 || !/\d[\d.,]*\s*€/.test(t) || !/[a-záéíóúñ]{3}/i.test(t)) return; cuenta.set(t, (cuenta.get(t) || 0) + 1); });
+    const rep = [...cuenta.entries()].filter(([, n]) => n > 1).map(([t]) => t);
+    if (rep.length >= 2) out.push(['duplicado', 'Bloque repetido en la misma pantalla: ' + rep.slice(0, 3).join(' | ').slice(0, 120)]); }
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);

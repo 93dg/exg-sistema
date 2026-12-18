@@ -34,8 +34,16 @@ async def main():
             if '/auth/v1/' in u:
                 if 'user' in u: return await route.fulfill(status=200,content_type='application/json',body=json.dumps(user))
                 return await route.fulfill(status=200,content_type='application/json',body=json.dumps(ses))
-            if req.method=='POST' and '/rest/v1/rpc/' in u and (req.post_data or '{}').strip() in ('{}',''):
-                u2=u; h=req.headers;cuerpo=json.dumps({"ruta":u2[len(U):],"range":h.get('range'),"prefer":None,"accept":h.get('accept')}).encode()
+            # V15.75 (Daniel 18/12: «¿por qué el revisor no se da cuenta?»): las funciones de la base con parámetros (detalle_mes…) antes se bloqueaban y la revisión
+            # veía esas partes vacías; ahora se piden como lectura (GET con los parámetros en la dirección): la base solo lo permite en funciones que no escriben
+            _arg=None
+            if req.method=='POST' and '/rest/v1/rpc/' in u and (req.post_data or '{}').strip() not in ('{}',''):
+                try:
+                    _o=json.loads(req.post_data)
+                    if isinstance(_o,dict) and all(not isinstance(x,(dict,list)) for x in _o.values()): _arg=urllib.parse.urlencode({k:('' if x is None else str(x).lower() if isinstance(x,bool) else str(x)) for k,x in _o.items()})
+                except Exception: _arg=None
+            if req.method=='POST' and '/rest/v1/rpc/' in u and ((req.post_data or '{}').strip() in ('{}','') or _arg):
+                u2=u+(('&' if '?' in u else '?')+_arg if _arg else ''); h=req.headers;cuerpo=json.dumps({"ruta":u2[len(U):],"range":h.get('range'),"prefer":None,"accept":h.get('accept')}).encode()
                 def llamar2():
                     try:
                         r=abrir(cuerpo)
@@ -85,7 +93,7 @@ async def main():
                     if 0<=n<60: res.append({'vista':v,'regla':'no_carga','txt':'La pantalla no cargó sus datos ('+str(n)+' letras)'})
                     r=await pg.evaluate(AUD)
                     for x in r: res.append({'vista':v,'regla':x[0],'txt':x[1]})
-                except Exception as e: print('EVAL',v,str(e)[:200])
+                except Exception as e: print('EVAL',v,str(e)[:200]); res.append({'vista':v,'regla':'error_revision','txt':'La revisión no pudo ejecutarse: '+str(e)[:120]})   # V15.75: un fallo de la propia revisión bloquea, nunca pasa como «todo bien»
             await pg.close()
         N=int(os.environ.get('TANDAS','4'))
         await asyncio.gather(*[tanda(VISTAS[k::N]) for k in range(N)])
@@ -93,7 +101,7 @@ async def main():
         return res
 VISTAS_TODAS=['control','trabajos','planificacion',"trabestad:teSub('costes')",'economia','documentos','albaranes','proformas','facturas','presupuestos','gastospro','impuestos','clientes','flota','direccion','empresa','personal','archivos','entradas','gastosrec','proyectos','tarifas','calcempleado','ayuntamiento','reportes']   # correo necesita entrar en Google: se revisa en el revisor nocturno con la cuenta real   # V11.34: todas las pantallas (Empresa no se revisaba y por eso volvían las minúsculas)
 VISTAS=[v for v in VISTAS_TODAS if not os.environ.get('SOLO') or v==os.environ.get('SOLO')]
-DESC={'largo':'Texto largo (más de 70 letras): etiquetas y una línea por cosa','minuscula':'Texto que empieza en minúscula (todo texto empieza con mayúscula)','partido':'Texto corto partido en dos líneas','desborda':'Texto que se sale de la pantalla','circulo':'Botón de solo icono con círculo o borde alrededor','marcado':'Algo marcado con fondo oscuro (solo borde naranja)','lupa':'Lupa que no está en un extremo de su línea','no_carga':'Pantalla que no carga sus datos (no se puede revisar)','fuera_caja':'Texto que se sale de su caja (regla estricta, Daniel 15/12)','correo_mayus':'Correo o enlace que sale con la primera letra en mayúscula (ponle class no-cap)'}
+DESC={'largo':'Texto largo (más de 70 letras): etiquetas y una línea por cosa','minuscula':'Texto que empieza en minúscula (todo texto empieza con mayúscula)','partido':'Texto corto partido en dos líneas','desborda':'Texto que se sale de la pantalla','circulo':'Botón de solo icono con círculo o borde alrededor','marcado':'Algo marcado con fondo oscuro (solo borde naranja)','lupa':'Lupa que no está en un extremo de su línea','no_carga':'Pantalla que no carga sus datos (no se puede revisar)','fuera_caja':'Texto que se sale de su caja (regla estricta, Daniel 15/12)','error_revision':'La revisión de la pantalla falló (no se puede dar por buena)','duplicado':'El mismo bloque de cifras sale dos veces en la pantalla (Daniel 18/12)','correo_mayus':'Correo o enlace que sale con la primera letra en mayúscula (ponle class no-cap)'}
 BASE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'auditoria_baseline.json')
 res=asyncio.run(main())
 c={}
@@ -115,7 +123,7 @@ if not os.environ.get('SOLO'):
         _u.urlopen(_rq,timeout=30).read()
     except Exception as e: print('aviso: no se guardó en Sistema › Reglas:',str(e)[:120])
 base=json.load(open(BASE)) if os.path.exists(BASE) else {}
-malos=[k for k,v in c.items() if v>(0 if k.split('|')[1] in ('minuscula','correo_mayus','lupa','marcado','circulo','fuera_caja','no_carga') else base.get(k,0))]   # V11.34: ninguna minúscula al principio, ni nueva ni de antes
+malos=[k for k,v in c.items() if v>(0 if k.split('|')[1] in ('minuscula','correo_mayus','lupa','marcado','circulo','fuera_caja','no_carga','duplicado','error_revision') else base.get(k,0))]   # V11.34: ninguna minúscula al principio, ni nueva ni de antes
 if malos:
     print('❌ PANTALLAS: aparece algo nuevo que incumple la guía de Daniel (python3 herramientas/auditoria_pantallas.py --todo):')
     for k in malos:
