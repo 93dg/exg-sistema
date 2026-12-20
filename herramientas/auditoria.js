@@ -87,6 +87,20 @@
   // 7) (Daniel 18/12/2026: «quita las flechitas de desplegable/plegable») ninguna flecha de plegar en lo que se ve
   { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd; while ((nd = tw.nextNode())) { const e = nd.parentElement; if (e && e.offsetParent && !e.closest('script,style') && /[▾▴▸▼▲]/.test(nd.nodeValue)) { const t = 'Flecha en el texto: ' + nd.nodeValue.trim().slice(0, 40); if (!vistos.has(t)) { vistos.add(t); out.push(['flecha_plegar', t]); } } } }
   document.querySelectorAll('summary, .cm-sec-t, h2, h3, select, button').forEach(e => { if (!e.offsetParent) return; for (const ps of ['::after', '::before']) { const c = getComputedStyle(e, ps).content || ''; if (/[▾▴▸▼▲►◂]/.test(c)) { const t = 'Flecha de plegar: ' + (e.innerText || '').trim().slice(0, 40); if (!vistos.has(t)) { vistos.add(t); out.push(['flecha_plegar', t]); } } } });
+  // 8) (Daniel 14/12/2026: «en una tarjeta nunca dos etiquetas iguales») dos pastillas con el mismo texto dentro de la misma tarjeta (revisor 20/12)
+  { const porTarjeta = new Map();
+    document.querySelectorAll('body *').forEach(e => { if (!e.offsetParent || e.children.length || e.closest('#busq-ov,.nav,.mobile-tab-bar,select')) return;
+      const t = (e.textContent || '').trim(); if (!t || t.length > 22 || !/[a-záéíóúñ]/i.test(t)) return;
+      const cs = getComputedStyle(e); if (!/inline-(block|flex)|^flex$/.test(cs.display) || parseFloat(cs.borderTopLeftRadius) < 6 || ((cs.backgroundColor === 'rgba(0, 0, 0, 0)' || cs.backgroundColor === 'transparent') && !(parseFloat(cs.borderTopWidth) > 0))) return;
+      const card = e.closest('[class*="card"],[class*="tarj"],.rec-item,li'); if (!card) return;
+      const m = porTarjeta.get(card) || new Map(); const k = t.toLowerCase(); m.set(k, (m.get(k) || 0) + 1); porTarjeta.set(card, m); });
+    porTarjeta.forEach(m => m.forEach((n, k) => { if (n > 1) { const t = 'Etiqueta repetida en una tarjeta: ' + k; if (!vistos.has(t)) { vistos.add(t); out.push(['etiqueta_repetida', t]); } } })); }
+  // 9) (revisor 20/12: «Añadir» salía partido letra a letra en Impuestos) una sola palabra nunca se parte en varias líneas
+  document.querySelectorAll('body *').forEach(e => { if (!e.offsetParent || e.closest('#busq-ov,svg')) return;
+    const own = [...e.childNodes].filter(n => n.nodeType === 3 && n.nodeValue.trim()); if (own.length !== 1 || e.children.length) return;
+    const t = own[0].nodeValue.trim(); if (/\s/.test(t) || t.length < 4 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ]+[.:]?$/.test(t)) return;
+    const rg = document.createRange(); rg.selectNodeContents(own[0]); const tops = new Set([...rg.getClientRects()].filter(x => x.width > 1).map(x => Math.round(x.top)));
+    if (tops.size > 1) { const k = 'Palabra partida: ' + t; if (!vistos.has(k)) { vistos.add(k); out.push(['palabra_rota', k]); } } });
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);

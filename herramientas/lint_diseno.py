@@ -48,6 +48,21 @@ def etiquetas(txt, f):
         if len(t) > 16 or len(t.split()) > 2:
             out.append({'f': f, 'regla': 'etiqueta-frase', 'txt': t})
     return out
+
+# 20/12/2026 (revisor nocturno, normas de Daniel convertidas en comprobación): palabras que Daniel prohibió en lo que se ve
+# 16/12 prioridades nunca «Normal»; 18/12 nunca «ayudante ocasional» ni botón «Sí es de la empresa»; 18/12 nunca decir que del banco «solo llegan los avisos»;
+# 06/12 los días de un jornal con su fecha, nunca «N días antes de…»; 14/12 nada de «(no cuenta)» ni «en especie»; 08/12 la pestaña es «Particular», no «Particulares»
+PROHIBIDAS = re.compile(r"(?-i:['\">`]\s*Normal\s*['\"<`])|ayudante ocasional|S[ií] es de la empresa|solo llegan los avisos|\b\d+ d[ií]as antes de\b|['\">`][^'\"<`]*\(no cuenta\)|['\">`][^'\"<`\n]*\ben especie\b[^'\"<`]*['\"<`]|>\s*Particulares\s*<", re.I)
+def prohibidas(txt, f):
+    out = []
+    for linea in txt.split('\n'):
+        s = COMENT.sub(r'\1', linea)
+        if 'base64,' in s: continue
+        for m in PROHIBIDAS.finditer(s):
+            if '.test(' in s[max(0, m.start() - 40):m.start() + 5]: continue   # una expresión que BUSCA la palabra para quitarla no es texto que se ve
+            out.append({'f': f, 'regla': 'palabra-prohibida', 'txt': s.strip()[max(0, m.start() - 60):m.end() + 60]})
+    return out
+DESC_PROHIBIDAS = 'Palabra que Daniel prohibió («Normal» en prioridades, «ayudante ocasional», «N días antes de», «(no cuenta)», «en especie», «Particulares»…)'
 def hallazgos():
     out = []
     for f in FICHEROS:
@@ -56,6 +71,7 @@ def hallazgos():
         out += relleno_naranja(open(ruta, encoding='utf-8').read(), f)
         out += coloquial(open(ruta, encoding='utf-8').read(), f)
         out += etiquetas(open(ruta, encoding='utf-8').read(), f)
+        out += prohibidas(open(ruta, encoding='utf-8').read(), f)
         for n, linea in enumerate(open(ruta, encoding='utf-8').read().split('\n'), 1):
             for clave, _, rx in REGLAS:
                 if clave == 'tabla-en-rent' and not f.endswith('rent.js'): continue
@@ -68,6 +84,7 @@ def cuenta(h):
     for x in h: c[x['f'] + '|' + x['regla']] = c.get(x['f'] + '|' + x['regla'], 0) + 1
     return c
 DESC = {c: d for c, d, _ in REGLAS}
+DESC['palabra-prohibida'] = DESC_PROHIBIDAS
 DESC['etiqueta-frase'] = 'Etiqueta con una frase: máximo 2 palabras (Daniel 18/12)'
 DESC['texto-coloquial'] = 'Texto coloquial en la web: escríbelo en registro profesional, no copies cómo lo dice Daniel (reporte 906b6061)'
 DESC['relleno-naranja-en-seleccionado'] = 'Seleccionado = SOLO borde naranja, nunca relleno naranja (guía 1)'
