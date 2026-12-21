@@ -26968,7 +26968,11 @@ function tbDocsSueltos(){
 }
 function tbEnMarcha(){ return tbActivos().filter(j => TB_EST_ENMARCHA.includes(j.estado)).concat(tbDocsSueltos().filter(j => j.estado === 'Activo')); }
 function tbTramites(){ return tbActivos().filter(j => TB_EST_TRAMITES.includes(j.estado)).concat(tbDocsSueltos().filter(j => j.estado === 'Por cobrar')); }
-function tbHistorial(){ return _tbJobs.filter(j => j.estado === 'Cobrado' || j.estado === 'Cancelado' || tbCerradoPorDoc(j)).concat(tbDocsSueltos().filter(j => j.estado === 'Cobrado')).sort((a, b) => String(b.terminado_at || '').localeCompare(String(a.terminado_at || ''))); }
+// V15.90 REGLA (Daniel 21/12: «es una puta factura, tiene que estar en el historial»): toda factura cobrada sale en Historial, aunque su trabajo siga abierto por otro documento
+function tbFacturasCobradasSueltas(base){ const ya = new Set(); base.forEach(j => (j.docs || []).forEach(id => ya.add(String(id))));
+  return Object.values(documentosRealesById || {}).filter(d => (d.tipo || d.type) === 'factura' && !d.deleted_at && !ya.has(String(d.id)) && !['nula', 'rectificativa', 'anulado'].includes(d.estado_cobro) && typeof pagoDe === 'function' && ['cobrado', 'cobrado_otra'].includes(pagoDe(d)))
+    .map(d => { const ent = (typeof clientes !== 'undefined' ? clientes : []).find(c => c.id === d.entidad_id); return {id: 'fac:' + d.id, virtual: true, docs: [d.id], cliente: (ent && ent.name) || d.client || '', trabajo: d.obra_texto || '', lugar: '', orden: 99999, plan: null, estado: 'Cobrado', terminado_at: String(d.fecha_devengo || d.dateRaw || '')}; }); }
+function tbHistorial(){ const base = _tbJobs.filter(j => j.estado === 'Cobrado' || j.estado === 'Cancelado' || tbCerradoPorDoc(j)).concat(tbDocsSueltos().filter(j => j.estado === 'Cobrado')); return base.concat(tbFacturasCobradasSueltas(base)).sort((a, b) => String(b.terminado_at || '').localeCompare(String(a.terminado_at || ''))); }
 async function iniciarTrabajosPrueba(){ if(!_tbCargado){ document.getElementById('tb-lista').innerHTML = '<div class="empty" style="padding:24px;">Cargando…</div>'; await tbCargar(); } tbRender(); }
 async function tbCargar(){
   if(!sb) return;
