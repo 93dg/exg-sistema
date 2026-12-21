@@ -119,8 +119,23 @@ DESC['dato-sin-desglose'] = 'Control: toda cifra se toca y se desglosa (usar fil
 DESC['pastilla-estirada'] = 'Pastillas siempre al ancho de su texto, nunca estiradas (guía 4; Daniel 06/12/2026)'
 DESC['color-signo'] = 'Positivo (ingresos) en verde, negativo (gastos) en rojo (guía 5; Daniel 07/12/2026)'
 DESC['mas-de-2-lineas'] = 'Ningún texto de más de 2 líneas (recorte a 2 líneas y textos cortos) (norma de Daniel, guía 8)'
+def reportes_18_12():
+    # Revisor 21/12: lo que Daniel pidió en sus reportes del 18/12 queda comprobado para que no vuelva
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'reporte-18-12', 'txt': txt})
+    m = re.search(r'function filaCompactaDocHtml\(.*?\n\}\n', t, re.S)
+    falta(m and 'cc-fc-te' not in m.group(0), 'la fila plegada de un documento tiene una sola disposición: el cobro siempre a la derecha (0d631a63)')
+    i, j = t.find("filaD('Coste real para la empresa'"), t.find("filaD('Días totales trabajados'")
+    falta(0 < j < i, '«Coste real para la empresa» va dentro de «+ Info» (c3533652)')
+    falta("String(a).slice(-2), GPF.anio" in t, 'los años de Gastos, con sus dos últimas cifras (f809977b)')
+    falta('gproAgrupar()' in t and '_gproAgrup = false' in t, 'Gastos por categoría sin agrupar por defecto y con su botón (1f738507)')
+    falta('impSimGQuitar' in t and 'impSimGAnadir' in t, 'en el simulador los gastos previstos se cambian, se quitan y se añaden (3f990d59)')
+    falta('body:has(.c2-toast) #report-bug-btn' in t, 'los botones flotantes no tapan «Deshacer»')
+    return out
+DESC['reporte-18-12'] = 'Algo que Daniel pidió en sus reportes del 18/12 ha desaparecido'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:

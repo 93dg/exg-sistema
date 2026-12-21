@@ -101,6 +101,11 @@
     const t = own[0].nodeValue.trim(); if (/\s/.test(t) || t.length < 4 || !/^[A-Za-zÁÉÍÓÚÑáéíóúñ]+[.:]?$/.test(t)) return;
     const rg = document.createRange(); rg.selectNodeContents(own[0]); const tops = new Set([...rg.getClientRects()].filter(x => x.width > 1).map(x => Math.round(x.top)));
     if (tops.size > 1) { const k = 'Palabra partida: ' + t; if (!vistos.has(k)) { vistos.add(k); out.push(['palabra_rota', k]); } } });
+  // 10) (Daniel 18/12/2026: «aparece una raya y no sé qué es cada cosa») ninguna fila de una lista con «—» en vez de su nombre (revisor 21/12: salía en Gastos y en Impuestos › Antes de cerrar)
+  document.querySelectorAll('.ct-prov, .cc-fc-cli, .v2-cli, .fc-cliente').forEach(e => { if(!e.offsetParent) return; const t = (e.textContent || '').trim();
+    if(/^[—–-]?$/.test(t) || /ayudante ocasional/i.test(t)) { const k = 'Fila sin nombre: ' + (e.closest('.ct-g, .factura-card-movil, .cc-fila-compacta')?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 70); if(!vistos.has(k)) { vistos.add(k); out.push(['sin_nombre', k]); } } });
+  // 11) (revisor 21/12) importes de 1.000 en adelante siempre con su punto de miles, igual en toda la app
+  { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd; while ((nd = tw.nextNode())) { const e = nd.parentElement; if (!e || !e.offsetParent || e.closest('script,style,.fc-obra,.cc-fc-obra,.v2-obra')) continue; const m = nd.nodeValue.match(/(?:^|[^\d.,])(\d{4,},\d{2}\s*€)/); if (m) { const t = 'Importe sin punto de miles: ' + m[1]; if (!vistos.has(t)) { vistos.add(t); out.push(['sin_miles', t]); } } } }
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);
