@@ -5487,12 +5487,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.91" defer></script>
-<script src="costes/norm.js?v=V15.91" defer></script>
-<script src="ajustes/calc.js?v=V15.91" defer></script>
-<script src="tiempo/tiempo.js?v=V15.91" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.92" defer></script>
+<script src="costes/norm.js?v=V15.92" defer></script>
+<script src="ajustes/calc.js?v=V15.92" defer></script>
+<script src="tiempo/tiempo.js?v=V15.92" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.91</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.92</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5641,7 +5641,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.91</div>
+        <div class="sub" id="version-badge">V15.92</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15450,14 +15450,15 @@ async function ccMesCargar(){
   const prevDe = m => meses.filter(x => String(x.mes) < String(m.mes) && (Number(x.ingresos || 0) || Number(x.gastos || 0))).slice(0, 3);
   const media = k => prev.length ? prev.reduce((t, m) => t + Number(m[k] || 0), 0) / prev.length : 0;
   const nomMes = m => { const [y, mm] = String(m.mes).split('-'); return MES_NOM[Number(mm) - 1] + (y !== String(new Date().getFullYear()) ? ' ' + y : ''); };
-  const res = m => Number(m.ingresos || 0) - Number(m.gastos || 0);
+  const res = m => Number(m.ingresos || 0) - Number(m.gastos || 0) - Number(m.deudas || 0);   // V15.92 (Daniel 22/12): los pagos de deuda salen aparte de los gastos pero restan del resultado
   const chip = (v, ref, buenoSiSube) => { if(!ref) return ''; const pc = Math.round((v - ref) / Math.abs(ref) * 100); const bien = buenoSiSube ? pc >= 0 : pc <= 0; return `<span class="cm-chip ${bien ? 'ok' : 'ko'}">${pc > 0 ? '+' : ''}${pc}%</span>`; };
   const mediaDet = k => prev.map(m => item(nomMes(m), eur(k === 'res' ? res(m) : m[k]))).join('');
   const filasMes = (m, d, conChip) => {
     const ing = `<div class="cm-sub">Banco · ${eur(m.ingresos_banco)}</div>` + movs(d.banco) + `<div class="cm-sub">Efectivo · ${eur(m.ingresos_efectivo)}</div>` + movs(d.efectivo);
     return filaD('Ingresos cobrados', eur(m.ingresos), ing + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('ingresos'))}</div>` + mediaDet('ingresos') : ''), 'n-pos', conChip ? chip(Number(m.ingresos || 0), media('ingresos'), true) : '')
       + filaD('Gastos sin personal', eur(m.gastos), movs(d.gastos) + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('gastos'))}</div>` + mediaDet('gastos') : ''), 'n-neg', conChip ? chip(Number(m.gastos || 0), media('gastos'), false) : '')
-      + filaD('Resultado', eur(res(m)), item('Ingresos cobrados', eur(m.ingresos)) + item('Gastos sin personal', '− ' + eur(m.gastos)) + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('ingresos') - media('gastos'))}</div>` + mediaDet('res') : ''), res(m) >= 0 ? 'n-pos' : 'n-neg', conChip ? chip(res(m), media('ingresos') - media('gastos'), true) : ''); };
+      + (Number(m.deudas || 0) ? filaD('Pagos de deuda', eur(m.deudas), movs(d.deudas), 'n-neg') : '')
+      + filaD('Resultado', eur(res(m)), item('Ingresos cobrados', eur(m.ingresos)) + item('Gastos sin personal', '− ' + eur(m.gastos)) + (Number(m.deudas || 0) ? item('Pagos de deuda', '− ' + eur(m.deudas)) : '') + (conChip ? `<div class="cm-sub">Media de referencia · ${eur(media('ingresos') - media('gastos'))}</div>` + mediaDet('res') : ''), res(m) >= 0 ? 'n-pos' : 'n-neg', conChip ? chip(res(m), media('ingresos') - media('gastos'), true) : ''); };
   let h = saldo != null ? `<div class="cm-hero"><span class="cm-lbl">Dinero en cuenta</span><span class="cm-big">${eur(saldo)}</span></div>${saldoF ? `<div class="cm-sello">${saldoF}</div>` : ''}` : '';   // V15.77: de cuándo es el saldo   // V15.34 (reporte 09/12): sin la línea «Aviso del banco», ya lo dice el sello
   // V15.75 (reporte 461f8b37, Daniel 18/12: «esto lo pones aquí y quitas el apartado de arriba, así no hay dos iguales»): el mes solo una vez, debajo del gráfico, con su % frente a la media
   const doce = meses.slice().reverse(), mx = Math.max(1, ...doce.map(m => Math.max(Number(m.ingresos || 0), Number(m.gastos || 0))));
