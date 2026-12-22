@@ -4636,6 +4636,17 @@ body :where(div,span,a,b,label,p,li,small,strong,em,i,td,summary){overflow-wrap:
 .cm-split{height:10px;margin:6px 0 6px;}
 .cm-det{background:transparent;padding:6px 0 0;margin:2px 0 0;border-top:1px solid var(--line);border-radius:0;}
 .cm-det summary{font-size:13px;padding:4px 0;}
+
+/* V15.94 (reporte 365a32c8, Daniel 22/12): las barras siguen en línea recta: la cabecera de cada día mide lo mismo («Mañ.» y «festivo» no empujan hacia abajo)
+   y el motivo va abajo del día sin mover las barras; el día que no se pudo trabajar, en rojo suave; todas las barras con la misma letra */
+#cal3-app .c3-dia > i{display:block;height:14px;line-height:14px;white-space:nowrap;overflow:visible;position:relative;}
+#cal3-app .c3-dia i em.sab{display:inline !important;position:absolute;top:0;right:0;margin:0;line-height:14px;}
+#cal3-app .c3-dia .c3-mot{position:absolute;left:3px;right:3px;bottom:3px;margin:0;display:flex;align-items:center;gap:2px;color:#A32D2D;}
+#cal3-app .c3-dia .c3-mot.falta{color:var(--orange);}
+#cal3-app .c3-mot-i{width:11px;height:11px;flex:0 0 11px;}
+#cal3-app .c3-dia.nt{background:#FBEDED !important;border-color:#F0CACA !important;}
+#cal3-app .c3-dia span.c3-chip, #cal3-app .c3-txt{font-size:9.5px !important;}
+#cal3-app .c3-tt{font-style:normal;}   /* V15.94: el texto va dentro de su tramo (todo el ancho de la barra) y se corta con … dentro de él */
 </style>
 <style>
 /* required styles */
@@ -5487,12 +5498,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.93" defer></script>
-<script src="costes/norm.js?v=V15.93" defer></script>
-<script src="ajustes/calc.js?v=V15.93" defer></script>
-<script src="tiempo/tiempo.js?v=V15.93" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.94" defer></script>
+<script src="costes/norm.js?v=V15.94" defer></script>
+<script src="ajustes/calc.js?v=V15.94" defer></script>
+<script src="tiempo/tiempo.js?v=V15.94" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.93</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.94</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5641,7 +5652,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.93</div>
+        <div class="sub" id="version-badge">V15.94</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -5899,7 +5910,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="view" id="view-trabestad"><div id="te-app"></div></div>
     <div class="view" id="view-direccion"><div id="dir-app"></div></div>
     <div class="view" id="view-planificacion">
-      <div id="cal3-app"></div>
+      <div id="cal3-app" class="no-ajuste"></div>
       <div class="topbar">
         <div><h1>Planificación</h1><div class="desc" id="planif-week-desc">Cuadrante semanal</div></div>
       </div>
@@ -9993,6 +10004,15 @@ async function c3Cargar(){
 // V15.58 (reporte ef77fb9f, Daniel: «un día vacío tiene que tener algo que lo justifique»): cada día laborable pasado sin trabajo ni albarán lleva su motivo (sistema tipo dia_motivo)
 let _c3Mot = null, _c3MotCargando = false;
 const C3_MOTIVOS = ['Lluvia', 'Avería', 'Sin trabajo', 'Vacaciones', 'Baja', 'Gestiones', 'Otro'];
+// V15.94 (reporte 365a32c8: «lluvia sin iconos»): cada motivo con su icono (dibujo, no emoji)
+const C3_MOT_ICO = {
+  'Lluvia': '<svg class="c3-mot-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.5 3.5 0 0 1-1 6.5z" fill="currentColor"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  'Avería': '<svg class="c3-mot-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8 7.2 20l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z" fill="currentColor"/></svg>',
+  'Sin trabajo': '<svg class="c3-mot-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M7 17L17 7" stroke="currentColor" stroke-width="2.4"/></svg>',
+  'Vacaciones': '<svg class="c3-mot-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  'Baja': '<svg class="c3-mot-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="currentColor"/></svg>',
+  'Gestiones': '<svg class="c3-mot-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" fill="currentColor"/><path d="M9 11h7M9 15h7" stroke="#fff" stroke-width="1.8"/></svg>',
+  'Otro': '<svg class="c3-mot-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></svg>'};
 async function c3MotCargar(){ if(_c3MotCargando || typeof sb === 'undefined' || !sb) return; _c3MotCargando = true;
   try{ const {data} = await sb.from('sistema').select('id, data').eq('tipo', 'dia_motivo'); _c3Mot = {}; (data || []).forEach(r => { if(r.data && r.data.fecha) _c3Mot[r.data.fecha] = {id: r.id, motivo: r.data.motivo}; }); }catch(e){ _c3Mot = {}; }
   _c3MotCargando = false; c3Pintar(); }
@@ -10032,12 +10052,13 @@ function c3Pintar(){
       const finde = d.getDay() === 0 || d.getDay() === 6, festivo = C2_FESTIVOS.includes(iso), sab = d.getDay() === 6 && !festivo;   // V8.21: el sábado se trabaja por la mañana
       const cls = ['c3-dia', fuera ? 'fuera' : '', pasado && !fuera ? 'pasado' : '', festivo ? 'fest' : '', finde && !sab ? 'finde' : '', sab ? 'sab' : '', sab && !L.length && !pasado && !fuera ? 'libre' : '', iso === hoyIso ? 'hoy' : '', lab && !L.length && !pasado ? 'libre' : '', _c3Colocar ? 'diana' : ''].filter(Boolean).join(' ');
       const vacio = pasado && !fuera && lab && !L.length && !A.length, mot = vacio && _c3Mot ? (_c3Mot[iso] || {}).motivo : null;   // V15.58: día laborable pasado sin trabajo → su motivo (naranja si falta)
-      return `<div role="button" tabindex="0" class="${cls}" data-c3-dia="${iso}"><i>${d.getDate()}${festivo ? ' <em>festivo</em>' : sab ? '<em class="sab">Mañ.</em>' : ''}</i>${vacio && _c3Mot ? `<em class="c3-mot${mot ? '' : ' falta'}">${mot ? escHtml(mot) : '¿Motivo?'}</em>` : ''}${SL(L, PAU[iso] || [], LANE[Math.floor(ix / 7)]).map(x => { if(!x) return '<span class="c3-chip c3-sp" aria-hidden="true">&nbsp;</span>'; if(x.pausa){ const j = x.j, hay = q => (_c3VS[j.id] && _c3VS[j.id].has(q)) || (PAU[q] || []).includes(j), dw0 = d.getDay(), a0 = new Date(d), s0 = new Date(d); a0.setDate(d.getDate() - 1); s0.setDate(d.getDate() + 1); return `<span class="c3-chip c3-pz${dw0 !== 1 && hay(c2Iso(a0)) ? ' cont-izq' : ''}${dw0 !== 0 && hay(c2Iso(s0)) ? ' cont-der' : ''}" data-c3-pausa="${j.id}" style="--jc:${COL[j.id] || '#5A6B7D'}" title="Sin trabajar"></span>`; } const O = _c3VS[x.j.id] || c3OcupaSet(x.j), dw = d.getDay(), ant = new Date(d), sig = new Date(d); ant.setDate(d.getDate() - 1); sig.setDate(d.getDate() + 1);
+      const clsNT = vacio ? ' nt' : '';   // V15.94 (reporte 365a32c8): día laborable que no se pudo trabajar: fondo rojo suave
+      return `<div role="button" tabindex="0" class="${cls}${clsNT}" data-c3-dia="${iso}"><i>${d.getDate()}${festivo ? ' <em>festivo</em>' : sab ? '<em class="sab">Mañ.</em>' : ''}</i>${vacio && _c3Mot ? `<em class="c3-mot${mot ? '' : ' falta'}">${mot ? (C3_MOT_ICO[mot] || '') + escHtml(mot) : '¿Motivo?'}</em>` : ''}${SL(L, PAU[iso] || [], LANE[Math.floor(ix / 7)]).map(x => { if(!x) return '<span class="c3-chip c3-sp" aria-hidden="true">&nbsp;</span>'; if(x.pausa){ const j = x.j, hay = q => (_c3VS[j.id] && _c3VS[j.id].has(q)) || (PAU[q] || []).includes(j), dw0 = d.getDay(), a0 = new Date(d), s0 = new Date(d); a0.setDate(d.getDate() - 1); s0.setDate(d.getDate() + 1); return `<span class="c3-chip c3-pz${dw0 !== 1 && hay(c2Iso(a0)) ? ' cont-izq' : ''}${dw0 !== 0 && hay(c2Iso(s0)) ? ' cont-der' : ''}" data-c3-pausa="${j.id}" style="--jc:${COL[j.id] || '#5A6B7D'}" title="Sin trabajar"></span>`; } const O = _c3VS[x.j.id] || c3OcupaSet(x.j), dw = d.getDay(), ant = new Date(d), sig = new Date(d); ant.setDate(d.getDate() - 1); sig.setDate(d.getDate() + 1);
         const ci = dw !== 1 && (O.has(c2Iso(ant)) || (PAU[c2Iso(ant)] || []).includes(x.j)), cd = dw !== 0 && (O.has(c2Iso(sig)) || (PAU[c2Iso(sig)] || []).includes(x.j));   // V8.27: si sigue el día de al lado (misma semana), la barra continúa
         const conTxt = !(dw !== 1 && O.has(c2Iso(ant)));   // V13.82 (reporte d4ffa2a7): el texto sale en el primer día trabajado del tramo aunque venga de una línea de pausa (antes la barra de CAMINO LOS PALOS salía sin nombre)
         let n = 1; if(conTxt){ const q = new Date(d); while(q.getDay() !== 0){ q.setDate(q.getDate() + 1); if(O.has(c2Iso(q))) n++; else break; } }   // V8.29: días seguidos del tramo
         let lun = new Date(d); while(lun.getDay() !== 1){ const pv = new Date(lun); pv.setDate(lun.getDate() - 1); if(O.has(c2Iso(pv))) lun = pv; else break; }   // V10.26: el texto va por tramo continuo (si hay un día vacío en medio, el texto no lo cruza)
-        return `<span data-run="${x.j.id}|${c2Iso(lun)}" class="c3-chip${C3_COL[x.j.prioridad] ? ' pr' : ''}${x.i === 0 ? '' : ' sigue'}${ci ? ' cont-izq' : ''}${ci && conTxt ? ' c3-tx' : ''}${cd ? ' cont-der' : ''}" data-c3-chip="${x.j.id}" data-dia="${iso}" style="background:${COL[x.j.id] || '#5A6B7D'}${C3_COL[x.j.prioridad] ? ';--pc:' + C3_COL[x.j.prioridad] : ''}">${!conTxt ? '&nbsp;' : `<i class="c3-txt" style="--n:${n}">${escHtml(c3Texto(x.j))}</i>`}</span>`; }).join('') + (L.filter(x => LANE[Math.floor(ix / 7)][x.j.id] >= 3).length ? `<b>+${L.filter(x => LANE[Math.floor(ix / 7)][x.j.id] >= 3).length}</b>` : '') + ''}</div>`; }).join('')}</div>
+        return `<span data-run="${x.j.id}|${c2Iso(lun)}" class="c3-chip${C3_COL[x.j.prioridad] ? ' pr' : ''}${x.i === 0 ? '' : ' sigue'}${ci ? ' cont-izq' : ''}${ci && conTxt ? ' c3-tx' : ''}${cd ? ' cont-der' : ''}" data-c3-chip="${x.j.id}" data-dia="${iso}" style="background:${COL[x.j.id] || '#5A6B7D'}${C3_COL[x.j.prioridad] ? ';--pc:' + C3_COL[x.j.prioridad] : ''}">${!conTxt ? '&nbsp;' : `<i class="c3-txt" style="--n:${n}"><i class="c3-tt">${escHtml(c3Texto(x.j))}</i></i>`}</span>`; }).join('') + (L.filter(x => LANE[Math.floor(ix / 7)][x.j.id] >= 3).length ? `<b>+${L.filter(x => LANE[Math.floor(ix / 7)][x.j.id] >= 3).length}</b>` : '') + ''}</div>`; }).join('')}</div>
     <div class="c3-nav-ab"><div class="c3-mes-ab"><b>${MESES_LARGOS[base.getMonth()].replace(/^./, c => c.toUpperCase())} ${base.getFullYear()}</b><span>${libresMes} día${libresMes === 1 ? '' : 's'} libre${libresMes === 1 ? '' : 's'}</span></div>${_c3Mes ? '<button type="button" class="hoy" data-c3-mes="0">Hoy</button>' : ''}<button type="button" data-c3-mes="-1" aria-label="Mes anterior">‹</button><button type="button" data-c3-mes="1" aria-label="Mes siguiente">›</button></div>
     <div class="c3-tray-zona"><div class="c3-tray-cab"><b>Sin día</b><span>${sin.length} trabajo${sin.length === 1 ? '' : 's'}</span></div>
     <div class="tb-filtros2" id="c3-filtros"></div>
@@ -26929,7 +26950,7 @@ function tbRenderComputo(lista){   // encima de Alta/Media/Baja: solo sale con a
   el.innerHTML = `<div class="tb-comp-g" style="margin-top:0;border-top:0;padding-top:0;"><b>Total estimado</b></div><div class="tb-comp-t">${trab(t.n)} · ${tbFmtH(t.h)}${conEur ? ' · ' + tbEur(t.e) : ''}${conEur && soloFlota ? ` <span class="tb-comp-solo">solo ${escHtml(soloFlota)}</span>` : ''}</div>${grupos}`;   // V12.79 (reporte ee496dc1): sin el texto de explicación
 }
 
-function tbPrioridades(j){ const l = (Array.isArray(j.prioridades) && j.prioridades.length ? j.prioridades : [j.prioridad || 'Media']).filter(x => TB_PRIO.includes(x)).slice(0, 2); return l.length ? l : ['Media']; }
+function tbPrioridades(j){ const l = [...new Set((Array.isArray(j.prioridades) && j.prioridades.length ? j.prioridades : [j.prioridad || 'Media']).filter(x => TB_PRIO.includes(x)))].slice(0, 2).sort((a, b) => TB_PRIO.indexOf(a) - TB_PRIO.indexOf(b)); return l.length ? l : ['Media']; }   // V15.94 (reporte fd89a67d): Media-Alta y Alta-Media son lo mismo: siempre en el orden Alta, Media, Baja (colores de la franja siempre igual)
 function tbPrioPrincipal(l){ return TB_PRIO.find(p => l.includes(p)) || 'Media'; }
 function tbDificultades(j){ const l = (Array.isArray(j.dificultades) ? j.dificultades : (j.dificultad ? [j.dificultad] : [])).filter(x => TB_DIFICULTADES.includes(x)); return TB_DIFICULTADES.filter(d => l.includes(d)).slice(0, 2); }
 function tbEstado(e){ if(e === 'Cancelado') return e; return TB_ESTADOS.includes(e) ? e : (e === 'En curso' ? 'Activo' : e === 'Terminado' ? 'Cobrado' : 'Pendiente'); }
@@ -26954,7 +26975,7 @@ let _tbPorPrio = (() => { try{ return localStorage.getItem('tb_orden_prio') === 
 function tbPendientes(){
   const base = tbActivos().filter(j => TB_EST_PENDIENTES.includes(j.estado) || j.estado === 'En pausa');
   if(!_tbPorPrio) return base;
-  const rango = j => { const p = tbPrioridades(j); return p.includes('Alta') ? 0 : p.includes('Media') ? 1 : p.includes('Baja') ? 2 : 3; };
+  const rango = j => { const p = tbPrioridades(j); return p.reduce((t, x) => t + TB_PRIO.indexOf(x), 0) / p.length; };   // V15.94: Alta < Alta-Media < Media < Media-Baja < Baja
   const libres = base.filter(j => !j.fijo).map((j, i) => [j, i]).sort((a, b) => rango(a[0]) - rango(b[0]) || a[1] - b[1]).map(x => x[0]);
   return base.map(j => j.fijo ? j : libres.shift());
 }
@@ -27667,6 +27688,9 @@ async function tbGuardarOrden(id){
   };
   const empezar = (x, y, ev) => {
     const card = ev.target.closest('.tb-card'); if(!card || ev.target.closest('button') || !puedeArrastrar()) return;
+    // V15.94 (reporte a2d29358, Daniel 22/12: «lo muevo y después se mueve otra vez»): con el orden por prioridad la lista se vuelve a ordenar sola al soltar;
+    // ahí no se deja arrastrar y se avisa de cómo moverlo (Ordenar › Por día del calendario)
+    if(_tbPorPrio){ d = {card, x0: x, y0: y, x, y, activo: false, aviso: true, timer: setTimeout(() => { if(d && d.aviso){ mostrarToast('Ordenado por prioridad: para moverlo a mano, en Ordenar elige «Por día del calendario»', 'ok'); d = null; } }, 380)}; return; }
     d = {card, x0: x, y0: y, x, y, activo: false, timer: setTimeout(activar, 380)};
   };
   const mover = (x, y, ev) => {
