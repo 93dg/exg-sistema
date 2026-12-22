@@ -5487,12 +5487,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.92" defer></script>
-<script src="costes/norm.js?v=V15.92" defer></script>
-<script src="ajustes/calc.js?v=V15.92" defer></script>
-<script src="tiempo/tiempo.js?v=V15.92" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.93" defer></script>
+<script src="costes/norm.js?v=V15.93" defer></script>
+<script src="ajustes/calc.js?v=V15.93" defer></script>
+<script src="tiempo/tiempo.js?v=V15.93" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.92</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.93</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5641,7 +5641,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.92</div>
+        <div class="sub" id="version-badge">V15.93</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -17840,13 +17840,15 @@ async function rbEnviar(otro){   // un solo toque: la captura con lo marcado + l
     let blob = null, fallo = '';
     if(!_rb.sinCaptura){ const bl = await tope(new Promise(res => { try{ lz.toBlob(res, 'image/jpeg', 0.82); }catch(e){ res(null); } }), 8000); if(bl && bl !== '__tiempo__') blob = bl; else fallo = bl === '__tiempo__' ? 'la imagen tardó demasiado' : 'no se pudo hacer la imagen'; }
     const referencias = [];
-    for(let i = 1; _rb.imgs && i < _rb.imgs.length; i++){ try{ const b2 = await tope(rbAplanar(i), 8000); if(!b2 || b2 === '__tiempo__') continue; const p2 = `sin-clasificar/reportes/${Date.now()}-${i}.jpg`; const {error: e2} = await sb.storage.from(DOC_BUCKET).upload(p2, b2, {contentType: 'image/jpeg'}); if(!e2) referencias.push(sb.storage.from(DOC_BUCKET).getPublicUrl(p2).data.publicUrl); }catch(e){} }
+    for(let i = 1; _rb.imgs && i < _rb.imgs.length; i++){ try{ const b2 = await tope(rbAplanar(i), 8000); if(!b2 || b2 === '__tiempo__') continue; const p2 = `sin-clasificar/reportes/${Date.now()}-${i}.jpg`; if(await rbSubirImg(p2, b2)) referencias.push(sb.storage.from(DOC_BUCKET).getPublicUrl(p2).data.publicUrl); }catch(e){} }
     const marcas = _rb.sinCaptura ? [] : rbMarcasResumen(), etiquetas = Array.from(document.querySelectorAll('#rb-chips .rb-c.act')).map(b => b.dataset.c), texto = document.getElementById('rb-txt').value.trim();
     let capturaUrl = null;
     if(blob){
       const path = `sin-clasificar/reportes/${Date.now()}.jpg`;
-      const up = await tope(sb.storage.from(DOC_BUCKET).upload(path, blob, {contentType: 'image/jpeg'}), 20000);
-      if(up && up !== '__tiempo__' && !up.error) capturaUrl = sb.storage.from(DOC_BUCKET).getPublicUrl(path).data.publicUrl; else fallo = 'la imagen no se pudo subir';
+      // V15.93 (Daniel 22/12: «le doy a subir y pone no se ha subido la imagen»): Supabase a veces devuelve 544 (se le acaba el tiempo); se reintenta 3 veces
+      // y, si aun así falla, la imagen se guarda en el móvil y se sube sola después, añadiéndose al mismo reporte. Nunca se pierde.
+      if(await rbSubirImg(path, blob)) capturaUrl = sb.storage.from(DOC_BUCKET).getPublicUrl(path).data.publicUrl;
+      else { fallo = 'la imagen se subirá en cuanto se pueda'; try{ _rb.imgPend = {path, dataUrl: await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(blob); })}; }catch(e){ _rb.imgPend = null; } }
     }
     const seccion = seccionActualNombre(), nombres = etiquetas.map(e => RB_ETQ[e]);
     const cuerpo = nombres.join(', ') + (texto ? (nombres.length ? ': ' : '') + texto : '');
@@ -17856,9 +17858,12 @@ async function rbEnviar(otro){   // un solo toque: la captura con lo marcado + l
       captura_url: capturaUrl, captura_diag: _rb.diag || null, referencias: referencias.length ? referencias : null, sin_captura: _rb.sinCaptura || null, estado: 'pendiente', protocolo_exg: PROTOCOLO_EXG_REPORTE, seccion, categoria, etiquetas: etiquetas.length ? etiquetas : null, marcas: marcas.length ? marcas : null,
       created_context: {url: window.location.href, timestamp: new Date().toISOString(), pantalla: {ancho: window.innerWidth, alto: window.innerHeight}}}};
     if(fallo) fila.data.captura_fallo = fallo;
-    const ins = await tope(sb.from('sistema').insert(fila), 15000);
-    if(!ins || ins === '__tiempo__' || ins.error){ rbGuardarPendiente(fila); mostrarToast('Sin conexión: el reporte se ha guardado en el móvil y se enviará solo', 'ok'); }
-    else mostrarToast(fallo ? 'Reporte enviado (sin imagen: ' + fallo + ')' : 'Reporte enviado ✓', 'ok');
+    const pend = _rb.imgPend; _rb.imgPend = null;
+    if(pend && pend.dataUrl) fila.data.captura_pendiente = pend.path;
+    const ins = await tope(sb.from('sistema').insert(fila).select('id'), 15000);
+    if(!ins || ins === '__tiempo__' || ins.error){ if(pend && pend.dataUrl) rbGuardarImgPend({path: pend.path, dataUrl: pend.dataUrl, fila}); else rbGuardarPendiente(fila); mostrarToast('Sin conexión: el reporte se ha guardado en el móvil y se enviará solo', 'ok'); }
+    else { if(pend && pend.dataUrl){ rbGuardarImgPend({path: pend.path, dataUrl: pend.dataUrl, id: ins.data && ins.data[0] && ins.data[0].id}); setTimeout(rbMandarPendientes, 20000); }
+      mostrarToast(pend ? 'Reporte enviado ✓ (la imagen se sube en unos segundos)' : fallo ? 'Reporte enviado (sin imagen: ' + fallo + ')' : 'Reporte enviado ✓', 'ok'); }
     if(otro){   // se queda la misma captura para marcar otra cosa: se limpian marcas, etiquetas y texto
       _rb.marcas = []; _rb.actual = null; if(_rb.imgs){ _rb.imgs = [_rb.imgs[0]]; _rb.imgs[0].marcas = _rb.marcas; rbMinis(); } rbPintar(); document.querySelectorAll('#rb-chips .rb-c').forEach(b => b.classList.remove('act')); document.getElementById('rb-txt').value = '';
     } else rbCancelar();
@@ -17867,7 +17872,25 @@ async function rbEnviar(otro){   // un solo toque: la captura con lo marcado + l
 }
 // reportes que no se pudieron mandar (sin conexión): se guardan en el móvil y se mandan solos al volver la conexión o al abrir la web
 function rbGuardarPendiente(fila){ try{ const l = JSON.parse(localStorage.getItem('rb_pendientes') || '[]'); l.push(fila); localStorage.setItem('rb_pendientes', JSON.stringify(l)); }catch(e){} }
+async function rbSubirImg(path, blob){   // V15.93: 3 intentos con espera (el 544 de Supabase es pasajero)
+  for(let i = 0; i < 3; i++){ try{ const up = await Promise.race([sb.storage.from(DOC_BUCKET).upload(path, blob, {contentType: 'image/jpeg', upsert: true}), new Promise(r => setTimeout(() => r('__tiempo__'), 20000))]);
+    if(up && up !== '__tiempo__' && !up.error) return true; }catch(e){} if(i < 2) await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
+  return false;
+}
+function rbGuardarImgPend(x){ try{ const l = JSON.parse(localStorage.getItem('rb_img_pend') || '[]'); l.push(x); localStorage.setItem('rb_img_pend', JSON.stringify(l)); }catch(e){} }
+async function rbMandarImgPend(){   // V15.93: imágenes de reportes que no se pudieron subir: se suben y se añaden a su reporte
+  let l = []; try{ l = JSON.parse(localStorage.getItem('rb_img_pend') || '[]'); }catch(e){} if(!l.length) return;
+  const quedan = [];
+  for(const x of l){ try{ const blob = await (await fetch(x.dataUrl)).blob(); if(!(await rbSubirImg(x.path, blob))){ quedan.push(x); continue; }
+      const url = sb.storage.from(DOC_BUCKET).getPublicUrl(x.path).data.publicUrl;
+      if(x.id){ const {data: f} = await sb.from('sistema').select('data').eq('id', x.id).maybeSingle(); const d = {...((f && f.data) || {}), captura_url: url}; delete d.captura_pendiente; delete d.captura_fallo; const {error} = await sb.from('sistema').update({data: d}).eq('id', x.id); if(error) quedan.push(x); }
+      else if(x.fila){ const d = {...x.fila.data, captura_url: url}; delete d.captura_pendiente; delete d.captura_fallo; const {error} = await sb.from('sistema').insert({...x.fila, data: d}); if(error) quedan.push(x); }
+    }catch(e){ quedan.push(x); } }
+  try{ localStorage.setItem('rb_img_pend', JSON.stringify(quedan)); }catch(e){}
+  if(l.length > quedan.length) mostrarToast('Imagen del reporte subida ✓', 'ok');
+}
 async function rbMandarPendientes(){
+  try{ await rbMandarImgPend(); }catch(e){}
   if(typeof sb === 'undefined' || !sb) return; let l = []; try{ l = JSON.parse(localStorage.getItem('rb_pendientes') || '[]'); }catch(e){} if(!l.length) return;
   const quedan = []; for(const f of l){ try{ const {error} = await sb.from('sistema').insert(f); if(error) quedan.push(f); }catch(e){ quedan.push(f); } }
   try{ localStorage.setItem('rb_pendientes', JSON.stringify(quedan)); }catch(e){}
@@ -18279,7 +18302,7 @@ async function guardarReporteBug(){
   try{
     if(_rb.blob && !reportBugAnadirId){   // la captura que se hizo al pulsar el botón, con lo marcado encima
       const path = `sin-clasificar/reportes/${Date.now()}.jpg`;
-      const {error: upErr} = await sb.storage.from(DOC_BUCKET).upload(path, _rb.blob, {contentType: 'image/jpeg'});
+      const upErr = (await rbSubirImg(path, _rb.blob)) ? null : {message: 'no se pudo subir tras 3 intentos'};
       if(!upErr) capturaUrl = sb.storage.from(DOC_BUCKET).getPublicUrl(path).data.publicUrl;
     } else {
     try{ await cargarLib('html2canvas'); }catch(e){ console.warn(e); }
@@ -18290,7 +18313,7 @@ async function guardarReporteBug(){
       const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.7));
       if(blob){
         const path = `sin-clasificar/reportes/${Date.now()}.jpg`;
-        const {error: upErr} = await sb.storage.from(DOC_BUCKET).upload(path, blob, {contentType:'image/jpeg'});
+        const upErr = (await rbSubirImg(path, blob)) ? null : {message: 'no se pudo subir tras 3 intentos'};
         if(!upErr) capturaUrl = sb.storage.from(DOC_BUCKET).getPublicUrl(path).data.publicUrl;
       }
     }
