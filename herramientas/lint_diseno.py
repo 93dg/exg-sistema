@@ -134,8 +134,24 @@ def reportes_18_12():
     falta('body:has(.c2-toast) #report-bug-btn' in t, 'los botones flotantes no tapan «Deshacer»')
     return out
 DESC['reporte-18-12'] = 'Algo que Daniel pidió en sus reportes del 18/12 ha desaparecido'
+def normas_22_12():
+    # Revisor 22/12: normas de Daniel convertidas en comprobación (hechos_daniel.regla_id = lint_normas_dic)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    su = open(os.path.join(RAIZ, 'subir.html'), encoding='utf-8').read() if os.path.exists(os.path.join(RAIZ, 'subir.html')) else ''
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel', 'txt': txt})
+    falta(not re.search(r'>\s*Poner\s*<', t), 'para volver a meter algo el botón dice «Añadir», nunca «Poner» (13/11)')
+    falta(not re.search(r'>\s*Incluir\s*<', t) or re.search(r'No incluir', t), 'donde hay «Incluir» también hay «No incluir» (13/11)')
+    falta(not re.search(r'>\s*Ordenar\s*<', t), 'Ordenar va siempre como icono, nunca como botón de texto (14/12)')
+    falta(not re.search(r'>\s*Sueldos?\s*<', t), 'en RG/MG lo que sacan o reciben son «Transferencias», nunca «Sueldo» (06/12)')
+    falta('Para llegar a 0' in t, 'bajo el Total del simulador va la línea «Para llegar a 0» (03/12)')
+    falta('Por entregar' in t and 'Entregada' in t, 'el selector de entrega (Por entregar / Entregada) nunca se quita de la tarjeta (14/12)')
+    falta('Gastos sin personal' in t and 'Efectivo por repartir' in t, 'en Control: «Gastos sin personal» y «Efectivo por repartir» (06/12)')
+    falta(not re.search(r'>\s*Texto\s*<', su), 'en Subir nunca una etiqueta «Texto» (03/12)')
+    return out
+DESC['norma-daniel'] = 'Una norma de Daniel convertida en comprobación ha dejado de cumplirse (revisor 22/12)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_22_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
