@@ -4647,6 +4647,12 @@ body :where(div,span,a,b,label,p,li,small,strong,em,i,td,summary){overflow-wrap:
 #cal3-app .c3-dia.nt{background:#FBEDED !important;border-color:#F0CACA !important;}
 #cal3-app .c3-dia span.c3-chip, #cal3-app .c3-txt{font-size:9.5px !important;}
 #cal3-app .c3-tt{font-style:normal;}   /* V15.94: el texto va dentro de su tramo (todo el ancho de la barra) y se corta con … dentro de él */
+/* V15.95 (reporte f3f353ec): editar el orden de los apartados: plegados, se arrastran y el orden se guarda para todos */
+.ord-btn{display:block;width:100%;margin:14px 0 6px;}
+.ord-edit{touch-action:none;}
+.ord-edit > .ord-item{cursor:grab;user-select:none;-webkit-user-select:none;box-shadow:inset 0 0 0 1px var(--orange) !important;border-radius:12px;}
+.ord-edit > .panel.ord-item > :not(:first-child){display:none !important;}
+.ord-edit > .ord-item.ord-mov{opacity:.85;transform:scale(1.02);box-shadow:0 8px 20px rgba(22,32,44,.18), inset 0 0 0 2px var(--orange) !important;}
 </style>
 <style>
 /* required styles */
@@ -5498,12 +5504,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.94" defer></script>
-<script src="costes/norm.js?v=V15.94" defer></script>
-<script src="ajustes/calc.js?v=V15.94" defer></script>
-<script src="tiempo/tiempo.js?v=V15.94" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.95" defer></script>
+<script src="costes/norm.js?v=V15.95" defer></script>
+<script src="ajustes/calc.js?v=V15.95" defer></script>
+<script src="tiempo/tiempo.js?v=V15.95" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.94</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.95</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5652,7 +5658,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.94</div>
+        <div class="sub" id="version-badge">V15.95</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -8975,7 +8981,7 @@ document.querySelectorAll('.nav button[data-view]').forEach(btn=>{
     if(btn.dataset.view==='backup') cargarPapelera();
     if(btn.dataset.view==='tiempo') cargarTiempo();
     if(btn.dataset.view==='licitaciones') cargarLicitaciones();
-    if(btn.dataset.view==='control') cargarNotificaciones();
+    if(btn.dataset.view==='control'){ cargarNotificaciones(); try{ ordPreparar('control'); }catch(e){} }   // V15.95: orden de apartados guardado
     if(btn.dataset.view==='clientes'){ cargarCasosRevision(); requestAnimationFrame(()=>{ ajustarSpacerClientes(); setTimeout(ajustarSpacerClientes,120); }); }
     if(btn.dataset.view==='facturas'){
       renderFacturasKPIs();
@@ -17919,6 +17925,7 @@ async function rbMandarPendientes(){
 }
 window.addEventListener('online', () => { setTimeout(rbMandarPendientes, 1500); });
 setTimeout(() => { try{ rbMandarPendientes(); }catch(e){} }, 8000);
+setTimeout(() => { try{ ordPreparar('control'); }catch(e){} }, 4000);   // V15.95: Control abre con el orden guardado
 function anadirAReporte(id){
   const m = SISTEMA_CACHE.mejora.find(x=>x.id===id);
   if(!m) return;
@@ -28384,7 +28391,51 @@ function impPintarApartados(q, anio, D){
   ];
   cont.innerHTML = S.filter(s => s.n > 0).map(s => `<details class="imp-det" data-ap="${s.id}" ${_impAbiertos.has(s.id) ? 'open' : ''}><summary><span>${escHtml(s.t)} (${s.n}${s.n ? ' · ' + impEur(s.total) : ''})</span></summary><div class="imp-det-body"><div class="imp-pend-nota">${escHtml(s.nota)}</div>${s.html}</div></details>`).join('');
   cont.querySelectorAll('details[data-ap]').forEach(det => det.addEventListener('toggle', () => { if(det.open) _impAbiertos.add(det.dataset.ap); else _impAbiertos.delete(det.dataset.ap); }));
+  ordPreparar('impuestos');   // V15.95: el orden de los apartados que se haya guardado, y el botón Editar orden al final
 }
+// V15.95 (reporte f3f353ec, Daniel 22/12: «donde hay muchos apartados, abajo del todo un botón de editar: plegados, los muevo de un sitio a otro y se guarda para todo el mundo»):
+// un solo sistema para todas las pantallas con apartados. El orden se guarda en la base (sistema, tipo orden_secciones) y vale para todos los usuarios.
+const ORD_PANT = {
+  impuestos: {cont: () => document.getElementById('imp-apartados'), items: c => [...c.children].filter(e => e.matches('details[data-ap]')), key: e => e.dataset.ap},
+  control: {cont: () => document.getElementById('view-control'), items: c => [...c.children].filter(e => e.classList.contains('panel') && e.id && e.style.display !== 'none'), key: e => e.id}
+};
+let _ordSec = null, _ordSecCargando = null;
+async function ordCargar(){ if(_ordSec) return _ordSec; if(_ordSecCargando) return _ordSecCargando;
+  _ordSecCargando = (async () => { const o = {}; try{ const {data} = await sb.from('sistema').select('id, data').eq('tipo', 'orden_secciones'); (data || []).forEach(r => { if(r.data && r.data.pantalla) o[r.data.pantalla] = {id: r.id, orden: r.data.orden || []}; }); }catch(e){} _ordSec = o; return o; })();
+  return _ordSecCargando; }
+function ordAplicar(p){ const cfg = ORD_PANT[p], c = cfg && cfg.cont(); if(!c || !_ordSec || !_ordSec[p]) return;
+  const items = cfg.items(c); if(items.length < 2) return; const ord = _ordSec[p].orden, pos = k => { const i = ord.indexOf(k); return i < 0 ? 1e6 : i; };
+  const orig = items.slice(), ordenados = items.slice().sort((a, b) => pos(cfg.key(a)) - pos(cfg.key(b)) || orig.indexOf(a) - orig.indexOf(b));
+  const marca = document.createComment('ord'); c.insertBefore(marca, items[0]); let ant = marca; ordenados.forEach(e => { ant.after(e); ant = e; }); marca.remove(); }
+async function ordPreparar(p){ const cfg = ORD_PANT[p], c = cfg && cfg.cont(); if(!c) return;
+  await ordCargar(); ordAplicar(p);
+  if(cfg.items(c).length < 3) return;
+  let b = c.querySelector(':scope > .ord-btn'); if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'btn ord-btn'; b.textContent = 'Editar orden'; b.addEventListener('click', () => ordEditar(p)); }
+  c.appendChild(b); }
+function ordEditar(p){ const cfg = ORD_PANT[p], c = cfg.cont(), b = c.querySelector(':scope > .ord-btn'); if(!c) return;
+  if(c.classList.contains('ord-edit')){ ordGuardar(p); return; }
+  c.classList.add('ord-edit'); cfg.items(c).forEach(e => { if(e.tagName === 'DETAILS') e.open = false; e.classList.add('ord-item'); });
+  b.textContent = 'Guardar orden'; b.classList.add('primary');
+  mostrarToast('Arrastra cada apartado a su sitio y pulsa Guardar orden', 'ok');
+  let d = null;
+  const abajo = ev => { const it = ev.target.closest('.ord-item'); if(!it || it.parentElement !== c) return; ev.preventDefault(); d = {it, y: ev.clientY}; it.classList.add('ord-mov'); try{ it.setPointerCapture(ev.pointerId); }catch(e){} };
+  const mover = ev => { if(!d) return; ev.preventDefault(); const y = ev.clientY; const hermanos = cfg.items(c).filter(x => x !== d.it);
+    let destino = null; for(const h of hermanos){ const r = h.getBoundingClientRect(); if(y < r.top + r.height / 2){ destino = h; break; } }
+    if(destino){ if(destino !== d.it.nextElementSibling) c.insertBefore(d.it, destino); } else { const ult = hermanos[hermanos.length - 1]; if(ult && ult.nextElementSibling !== d.it) ult.after(d.it); }
+    if(y < 90) window.scrollBy(0, -12); else if(y > window.innerHeight - 140) window.scrollBy(0, 12); };
+  const arriba = () => { if(d){ d.it.classList.remove('ord-mov'); d = null; } };
+  const clic = ev => { if(ev.target.closest('.ord-item')){ ev.preventDefault(); ev.stopPropagation(); } };
+  c._ord = {abajo, mover, arriba, clic};
+  c.addEventListener('pointerdown', abajo); c.addEventListener('pointermove', mover); c.addEventListener('pointerup', arriba); c.addEventListener('pointercancel', arriba); c.addEventListener('click', clic, true);
+}
+async function ordGuardar(p){ const cfg = ORD_PANT[p], c = cfg.cont(), b = c.querySelector(':scope > .ord-btn');
+  const orden = cfg.items(c).map(cfg.key), prev = (_ordSec || {})[p];
+  try{ const fila = {tipo: 'orden_secciones', data: {pantalla: p, orden, actualizado: new Date().toISOString()}};
+    const r = prev && prev.id ? await sb.from('sistema').update({data: fila.data}).eq('id', prev.id) : await sb.from('sistema').insert(fila).select('id').single();
+    if(r.error) throw r.error; (_ordSec = _ordSec || {})[p] = {id: (prev && prev.id) || (r.data && r.data.id), orden};
+    mostrarToast('Orden guardado para todos ✓', 'ok'); }catch(e){ mostrarToast('No se pudo guardar el orden: ' + errText(e), 'err'); return; }
+  const h = c._ord; if(h){ c.removeEventListener('pointerdown', h.abajo); c.removeEventListener('pointermove', h.mover); c.removeEventListener('pointerup', h.arriba); c.removeEventListener('pointercancel', h.arriba); c.removeEventListener('click', h.clic, true); c._ord = null; }
+  c.classList.remove('ord-edit'); cfg.items(c).forEach(e => e.classList.remove('ord-item', 'ord-mov')); b.textContent = 'Editar orden'; b.classList.remove('primary'); }
 async function impDudoso(id, accion){
   const d = documentosRealesById[id]; if(!d || !sb) return;
   const cambio = accion === 'incluir' ? {incluir_dudoso: true} : accion === 'sacar' ? {incluir_dudoso: false} : accion === 'empresa' ? {relacion_actividad: 'relacionada', incluir_dudoso: false} : {relacion_actividad: 'no_relacionada', incluir_dudoso: false};
