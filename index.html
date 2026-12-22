@@ -4655,6 +4655,8 @@ body :where(div,span,a,b,label,p,li,small,strong,em,i,td,summary){overflow-wrap:
 .ord-edit > .ord-item.ord-mov{opacity:.85;transform:scale(1.02);box-shadow:0 8px 20px rgba(22,32,44,.18), inset 0 0 0 2px var(--orange) !important;}
 .gr-dg-chips{display:flex;gap:4px;flex:none;align-items:center;}
 .vl-cond-t{flex:1 1 auto;min-width:0;line-height:1.3;}   /* V15.96 (reporte 821c3922): el texto de «Falta» en su propia caja; antes se montaban las letras */
+#report-bug-btn .rb-n{font-size:17px;font-weight:800;color:inherit;line-height:1;}   /* V15.97: número de reportes pendientes en el botón de reportar */
+.cm-split.cm-prog i{background:var(--green);}   /* V15.97: barra del fondo de reserva */
 </style>
 <style>
 /* required styles */
@@ -5506,12 +5508,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.96" defer></script>
-<script src="costes/norm.js?v=V15.96" defer></script>
-<script src="ajustes/calc.js?v=V15.96" defer></script>
-<script src="tiempo/tiempo.js?v=V15.96" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.97" defer></script>
+<script src="costes/norm.js?v=V15.97" defer></script>
+<script src="ajustes/calc.js?v=V15.97" defer></script>
+<script src="tiempo/tiempo.js?v=V15.97" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.96</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.97</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5660,7 +5662,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.96</div>
+        <div class="sub" id="version-badge">V15.97</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -9085,9 +9087,10 @@ let _bandejaCorreoN = 0, _bandejaVivo = null, _bandejaDeb = null;
 function bandejaTareasN(){ return Number(document.getElementById('alertas-count')?.textContent) || 0; }
 function bandejaTotal(){   // V14.70 (Daniel 27/11: «que cuente lo mismo que en el servidor»): correo + reportes + subir + tareas por revisar, de la función bandeja del servidor
   let j = null; try{ j = JSON.parse(localStorage.getItem('bandeja-cifras') || 'null'); }catch(e){}
-  if(j && j.ok) return ['correo', 'reportes', 'subir', 'tareas_por_revisar'].reduce((s, k) => s + (Number(j[k]) || 0), 0);
+  if(j && j.ok) return ['correo', 'subir', 'tareas_por_revisar'].reduce((s, k) => s + (Number(j[k]) || 0), 0);   // V15.97 (reporte 1a03a9e7): los reportes ya no cuentan aquí, salen en su propio botón
   return 0;
 }
+function bandejaReportesN(){ let j = null; try{ j = JSON.parse(localStorage.getItem('bandeja-cifras') || 'null'); }catch(e){} return j && j.ok ? Number(j.reportes) || 0 : 0; }
 function bandejaBloquePintar(){
   [['bandeja-correo', _bandejaCorreoN || 0], ['bandeja-tareas', bandejaTareasN()]].forEach(([i, v]) => { const e = document.getElementById(i); if(e && e.textContent !== '—' && e.textContent !== '…'){ e.textContent = v; e.className = v ? '' : 'cero'; } });
 }
@@ -9095,6 +9098,10 @@ function bandejaFabPintar(){
   const f = document.getElementById('asistente-ia-fab'), n = document.getElementById('ai-fab-n'); if(!f || !n) return;
   const t = bandejaTotal();
   n.textContent = t > 99 ? '99+' : String(t); f.classList.toggle('con-n', t > 0); f.title = t ? t + ' pendientes en la Bandeja' : '';
+  // V15.97 (reporte 1a03a9e7, Daniel 22/12: «cuando haya reportes, en vez del insecto, el número de reportes pendientes»)
+  { const rb = document.getElementById('report-bug-btn'), r = bandejaReportesN(); if(rb){ if(!rb._ico) rb._ico = rb.innerHTML;
+      if(r > 0){ rb.innerHTML = `<b class="rb-n">${r > 99 ? '99+' : r}</b>`; rb.title = r + (r === 1 ? ' reporte pendiente' : ' reportes pendientes') + ' · Reportar'; rb.classList.add('con-rep'); }
+      else if(rb.classList.contains('con-rep')){ rb.innerHTML = rb._ico; rb.title = 'Reportar'; rb.classList.remove('con-rep'); } } }
   try{ aiPintarRevisarBandeja(); }catch(e){}
   try{ bandejaBloquePintar(); }catch(e){}
 }
@@ -15630,7 +15637,12 @@ async function ccMesCargar(){
     const m = x => `<div class="cm-mini">${x}</div>`, ok = cr.repartir > 0, pr = cr.pct_rg / 100;
     p = `<div class="cm-tile"><div class="cm-tile-t">Cuánto repartir <span>Próxima revisión: ${fd(cr.proxima_revision)}</span></div>`
       + filaD('<b>Disponible para repartir</b>', eur(ok ? cr.repartir : 0), m(ok ? `RG ${eur(cr.repartir * pr)} · MG ${eur(cr.repartir * (1 - pr))}` : 'Hasta cubrir el fondo de reserva no se reparte'), ok ? 'n-pos' : '')
-      + (ok ? '' : filaD('Falta para cubrir el fondo de reserva', eur(cr.falta), m(`Fondo de reserva ${eur(cr.colchon)} (${cr.colchon_meses} meses de gastos fijos)`), 'n-neg'))   // V15.52 (reporte 14/12): sin «Todavía no»
+      // V15.97 (reporte 7b3a4fe0, Daniel 22/12): línea del fondo de reserva con lo que hay, una barra hasta el objetivo y, al tocarla, de qué se compone (banco y efectivo)
+      + (() => { const obj = Number(cr.colchon || 0), cub = ok ? obj : Math.max(0, obj - Number(cr.falta || 0)), pc = obj ? Math.min(100, Math.round(100 * cub / obj)) : 0;
+          const det = item('Banco', eur(cr.banco)) + item('Efectivo que tiene RG', eur(cr.efectivo_rg)) + item('Hacienda del trimestre (IVA e IRPF)', '− ' + eur(Number(cr.iva || 0) + Number(cr.irpf || 0)))
+            + item('Dinero disponible', eur(cr.disponible)) + item(`Objetivo (${cr.colchon_meses} meses de gastos fijos)`, eur(obj)) + (ok ? '' : item('Falta para llegar', eur(cr.falta)));
+          return filaD('Fondo de reserva', eur(cub), det, ok ? 'n-pos' : '', `<span class="cm-chip ${ok ? 'ok' : 'ko'}">${pc}%</span>`)
+            + `<div class="cm-split cm-prog" title="${pc}% de ${eur(obj)}"><i style="width:${pc}%"></i></div><div class="cm-mini" style="margin:-8px 0 10px;">Objetivo ${eur(obj)}${ok ? '' : ' · falta ' + eur(cr.falta)}</div>`; })()
       + `<details class="cm-det"><summary>+ Info</summary>`
       + filaD('Dinero disponible', eur(cr.disponible), m(`Banco ${eur(cr.banco)} (${cr.banco_fecha ? new Date(cr.banco_fecha).toLocaleString('es-ES') : 's/f'})`) + m(`Efectivo que tiene RG ${eur(cr.efectivo_rg)}`) + m(`Menos Hacienda del trimestre: IVA ${eur(cr.iva)} · IRPF 20% ${eur(cr.irpf)}`))
       + filaD(`Fondo de reserva (${cr.colchon_meses} meses de gastos fijos)`, eur(cr.colchon), m(`Fijos al mes ${eur(cr.fijos_mes)}: contratos ${eur(cr.recurrentes_mes)} · nómina Dani ${eur(cr.nomina_mes)} · SS ${eur(cr.ss_mes)}`))
