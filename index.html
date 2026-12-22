@@ -5515,12 +5515,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.01" defer></script>
-<script src="costes/norm.js?v=V16.01" defer></script>
-<script src="ajustes/calc.js?v=V16.01" defer></script>
-<script src="tiempo/tiempo.js?v=V16.01" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.02" defer></script>
+<script src="costes/norm.js?v=V16.02" defer></script>
+<script src="ajustes/calc.js?v=V16.02" defer></script>
+<script src="tiempo/tiempo.js?v=V16.02" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.01</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.02</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5669,7 +5669,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.01</div>
+        <div class="sub" id="version-badge">V16.02</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -15478,6 +15478,7 @@ function pgHasta(p){ const h = new Date(); if(p === 'trim'){ const f = new Date(
 // V14.92 (Daniel 06/12): «El mes» = dinero en cuenta, ingresos cobrados (banco + efectivo) y gastos sin personal, comparado con los meses anteriores;
 // «Efectivo y personal» = el efectivo lo guarda siempre RG; si el trabajo lo hizo solo RG es suyo, si hay alguien más (MG o DG) va a medias RG/MG; deuda de Dani (días DG × 100 − lo pagado).
 // Todo sale de la función resumen_control_mes de la base.
+const CM_DATOS_DESDE = '2026-07';   // V16.02: primer mes con datos completos
 const MES_NOM = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 async function ccMesCargar(){
   // V15.10 (Daniel 06/12: «todo es clicable, todo es desglosable» y «no más de 2 líneas»): cada cifra se toca y enseña de dónde sale (movimientos, albaranes, días) con fecha e importe.
@@ -15502,7 +15503,7 @@ async function ccMesCargar(){
        const av = a && a[0] && a[0].data, fin = dm.saldo; if(av && (!fin || String(av.ts).slice(0, 10) >= fin.fecha)){ saldo = av.saldo; saldoF = 'Saldo según el aviso del banco del ' + fd(av.ts) + ' a las ' + new Date(av.ts).toTimeString().slice(0, 5); } else if(fin){ saldo = fin.saldo; saldoF = 'Último movimiento del banco: ' + fd(fin.fecha) + ' · ' + escHtml(fin.texto || ''); } }catch(e){}
   const meses = (r && r.meses) || [], act = meses[0] || {};
   let prev = [];   // V15.75 (reporte 18/12): la media de referencia es la de los 3 meses con datos anteriores al mes que se ve
-  const prevDe = m => meses.filter(x => String(x.mes) < String(m.mes) && (Number(x.ingresos || 0) || Number(x.gastos || 0))).slice(0, 3);
+  const prevDe = m => meses.filter(x => String(x.mes) < String(m.mes) && String(x.mes) >= CM_DATOS_DESDE && (Number(x.ingresos || 0) || Number(x.gastos || 0))).slice(0, 3);
   const media = k => prev.length ? prev.reduce((t, m) => t + Number(m[k] || 0), 0) / prev.length : 0;
   const nomMes = m => { const [y, mm] = String(m.mes).split('-'); return MES_NOM[Number(mm) - 1] + (y !== String(new Date().getFullYear()) ? ' ' + y : ''); };
   const res = m => Number(m.ingresos || 0) - Number(m.gastos || 0) - Number(m.deudas || 0);   // V15.92 (Daniel 22/12): los pagos de deuda salen aparte de los gastos pero restan del resultado
@@ -15536,11 +15537,12 @@ async function ccMesCargar(){
     otras.forEach(x => det.push([(x.acreedor || '—') + (x.concepto ? ' · ' + x.concepto : ''), impEn(x)]));
     return {deuda: pres + otras.reduce((t, x) => t + impEn(x), 0), intereses: int, det}; };
   const DM = {}; meses.forEach(m => { DM[m.mes] = deudaMes(m.mes); });
-  const doce = meses.slice().reverse(), mx = Math.max(1, ...doce.map(m => Math.max(Number(m.ingresos || 0), Number(m.gastos || 0), DM[m.mes].deuda + DM[m.mes].intereses)));
+  // V16.02 (Daniel 22/12: «antes de julio muchos datos no los tenía»): la gráfica enseña los últimos 6 meses hasta que haya 12 meses con datos seguros (desde julio de 2026); entonces pasa sola a 12
+  const doce0 = meses.slice().reverse().filter(m => String(m.mes) >= CM_DATOS_DESDE), nVer = doce0.length >= 12 ? 12 : 6; const doce = doce0.slice(-nVer), mx = Math.max(1, ...doce.map(m => Math.max(Number(m.ingresos || 0), Number(m.gastos || 0), DM[m.mes].deuda + DM[m.mes].intereses)));
   const W = 340, H = 130, cw = W / doce.length, bw = Math.max(3, cw / 3 - 3);
   const svg = `<svg viewBox="0 0 ${W} ${H + 16}" class="cm-chart">` + doce.map((m, i) => { const x = i * cw + (cw - bw * 3 - 4) / 2, hi = Math.round(Number(m.ingresos || 0) / mx * H), hg = Math.round(Number(m.gastos || 0) / mx * H), dq = DM[m.mes] || {deuda: 0, intereses: 0}, hd = Math.round(dq.deuda / mx * H), hn = Math.round(dq.intereses / mx * H);
       return `<g class="cm-col" data-i="${i}"><rect x="${i * cw}" y="0" width="${cw}" height="${H + 16}" fill="transparent"/><rect x="${x}" y="${H - hi}" width="${bw}" height="${Math.max(hi, 1)}" rx="2" fill="var(--green)"/><rect x="${x + bw + 2}" y="${H - hg}" width="${bw}" height="${Math.max(hg, 1)}" rx="2" fill="var(--red)"/>${hd ? `<rect x="${x + 2 * bw + 4}" y="${H - hd}" width="${bw}" height="${hd}" fill="var(--deuda)"/>` : ''}${hn ? `<rect x="${x + 2 * bw + 4}" y="${H - hd - hn}" width="${bw}" height="${hn}" rx="2" fill="var(--interes)"/>` : ''}<text x="${i * cw + cw / 2}" y="${H + 12}" text-anchor="middle">${MES_NOM[Number(String(m.mes).slice(5, 7)) - 1].slice(0, 3)}</text></g>`; }).join('') + `</svg>`;
-  h += `<div class="cm-tile"><div class="cm-tile-t">Últimos 12 meses <span><i class="cm-dot" style="background:var(--green)"></i>Ingresos <i class="cm-dot" style="background:var(--red)"></i>Gastos sin personal <i class="cm-dot" style="background:var(--deuda)"></i>Deuda <i class="cm-dot" style="background:var(--interes)"></i>Intereses · toca un mes</span></div>${svg}<div id="cm-chart-sel"></div></div>`;
+  h += `<div class="cm-tile"><div class="cm-tile-t">Últimos ${nVer} meses <span><i class="cm-dot" style="background:var(--green)"></i>Ingresos <i class="cm-dot" style="background:var(--red)"></i>Gastos <i class="cm-dot" style="background:var(--deuda)"></i>Deuda <i class="cm-dot" style="background:var(--interes)"></i>Intereses</span></div>${svg}<div id="cm-chart-sel"></div></div>`;
   // V15.77 (Daniel 18/12: «pone actualizado con la hora de hoy y es mentira»): el sello dice de cuándo es el último dato del banco, no la hora de abrir la app
   let ultBanco = null; try{ const {data: ua} = await sb.from('movimientos_banco').select('fecha,created_at').order('created_at', {ascending: false}).limit(1); ultBanco = ua && ua[0]; }catch(e){}
   const selloBanco = ultBanco ? `<div class="cm-sello">Datos del banco hasta el ${fd(ultBanco.created_at)} a las ${new Date(ultBanco.created_at).toTimeString().slice(0, 5)} (Fintable y avisos del banco; Fintable trae el día anterior)</div>` : exgSello();
