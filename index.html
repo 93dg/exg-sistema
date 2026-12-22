@@ -4656,7 +4656,12 @@ body :where(div,span,a,b,label,p,li,small,strong,em,i,td,summary){overflow-wrap:
 .gr-dg-chips{display:flex;gap:4px;flex:none;align-items:center;}
 .vl-cond-t{flex:1 1 auto;min-width:0;line-height:1.3;}   /* V15.96 (reporte 821c3922): el texto de «Falta» en su propia caja; antes se montaban las letras */
 #report-bug-btn .rb-n{font-size:17px;font-weight:800;color:inherit;line-height:1;}   /* V15.97: número de reportes pendientes en el botón de reportar */
-.cm-split.cm-prog i{background:var(--green);}   /* V15.97: barra del fondo de reserva */
+/* V15.99 (reporte 1a2322cc, Daniel 22/12: «la barra súper cutre, los números pequeños, el + Info con un cuadrado horroroso, la barra verde será cuando esté terminada») */
+.cm-prog{height:6px;border-radius:99px;background:rgba(22,32,44,.08);overflow:hidden;margin:2px 0 8px;}
+.cm-prog i{display:block;height:100%;border-radius:99px;background:var(--asphalt,#16202C);}
+.cm-prog.lleno i{background:var(--green);}
+.cm-prog-falta{margin:0 0 6px;white-space:nowrap;} .cm-prog-falta span{color:var(--ink-soft);font-weight:600;} .cm-prog-falta b{white-space:nowrap;}
+details.cm-det:not(.cm-det-in) > summary{box-shadow:none !important;}
 :root{--deuda:#6A4C93;--interes:#B9A3D6;}   /* V15.98 (Daniel 22/12): deuda morado, intereses morado claro */
 </style>
 <style>
@@ -5509,12 +5514,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V15.98" defer></script>
-<script src="costes/norm.js?v=V15.98" defer></script>
-<script src="ajustes/calc.js?v=V15.98" defer></script>
-<script src="tiempo/tiempo.js?v=V15.98" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V15.99" defer></script>
+<script src="costes/norm.js?v=V15.99" defer></script>
+<script src="ajustes/calc.js?v=V15.99" defer></script>
+<script src="tiempo/tiempo.js?v=V15.99" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.98</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V15.99</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5663,7 +5668,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V15.98</div>
+        <div class="sub" id="version-badge">V15.99</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -5916,6 +5921,9 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
       <!-- V8.49 (Daniel: «el Centro de control se ha quedado soso»): con los trabajos reales, en tarjetas -->
       <!-- V8.60 (reporte de Daniel: «esto no era aquí, yo pedí la mejora en Trabajos»): el panel Trabajos ya no está en el Centro de control -->
     </div>
+    <script>/* V15.99 (Daniel 22/12: «si cambio el orden se tiene que quedar; no puede verse un segundo el orden antiguo»): el orden guardado se pone ANTES de pintar, desde la copia del móvil; el servidor solo la actualiza */
+    (function(){ try{ var o = JSON.parse(localStorage.getItem('exg_orden_secciones') || '{}').control; if(!o || !o.length) return; var c = document.getElementById('view-control'), it = [].filter.call(c.children, function(e){ return e.classList.contains('panel') && e.id; });
+      var pos = function(e){ var k = o.indexOf(e.id); return k < 0 ? 1e6 : k; }, orig = it.slice(); it.sort(function(a, b){ return pos(a) - pos(b) || orig.indexOf(a) - orig.indexOf(b); }); var m = document.createComment('o'); c.insertBefore(m, orig[0]); var ant = m; it.forEach(function(e){ ant.after(e); ant = e; }); m.remove(); }catch(e){} })();</script>
 
     <!-- ================= PLANIFICACIÓN ================= -->
     <div class="view" id="view-trabestad"><div id="te-app"></div></div>
@@ -15659,7 +15667,8 @@ async function ccMesCargar(){
           const det = item('Banco', eur(cr.banco)) + item('Efectivo que tiene RG', eur(cr.efectivo_rg)) + item('Hacienda del trimestre (IVA e IRPF)', '− ' + eur(Number(cr.iva || 0) + Number(cr.irpf || 0)))
             + item('Dinero disponible', eur(cr.disponible)) + item(`Objetivo (${cr.colchon_meses} meses de gastos fijos)`, eur(obj)) + (ok ? '' : item('Falta para llegar', eur(cr.falta)));
           return filaD('Fondo de reserva', eur(cub), det, ok ? 'n-pos' : '', `<span class="cm-chip ${ok ? 'ok' : 'ko'}">${pc}%</span>`)
-            + `<div class="cm-split cm-prog" title="${pc}% de ${eur(obj)}"><i style="width:${pc}%"></i></div><div class="cm-mini" style="margin:-8px 0 10px;">Objetivo ${eur(obj)}${ok ? '' : ' · falta ' + eur(cr.falta)}</div>`; })()
+            + `<div class="cm-prog${pc >= 100 ? ' lleno' : ''}" title="${pc}% de ${eur(obj)}"><i style="width:${pc}%"></i></div>`
+            + (ok ? '' : `<div class="cm-row cm-prog-falta"><span>Falta para el objetivo</span><b class="n-neg">${eur(cr.falta)}</b></div>`); })()   // V15.99 (reporte 1a2322cc): barra fina azul marino (verde solo al llegar) y lo que falta con la misma letra que el resto
       + `<details class="cm-det"><summary>+ Info</summary>`
       + filaD('Dinero disponible', eur(cr.disponible), m(`Banco ${eur(cr.banco)} (${cr.banco_fecha ? new Date(cr.banco_fecha).toLocaleString('es-ES') : 's/f'})`) + m(`Efectivo que tiene RG ${eur(cr.efectivo_rg)}`) + m(`Menos Hacienda del trimestre: IVA ${eur(cr.iva)} · IRPF 20% ${eur(cr.irpf)}`))
       + filaD(`Fondo de reserva (${cr.colchon_meses} meses de gastos fijos)`, eur(cr.colchon), m(`Fijos al mes ${eur(cr.fijos_mes)}: contratos ${eur(cr.recurrentes_mes)} · nómina Dani ${eur(cr.nomina_mes)} · SS ${eur(cr.ss_mes)}`))
@@ -27021,15 +27030,27 @@ let _tbPorPrio = (() => { try{ return localStorage.getItem('tb_orden_prio') === 
 function tbPendientes(){
   const base = tbActivos().filter(j => TB_EST_PENDIENTES.includes(j.estado) || j.estado === 'En pausa');
   if(!_tbPorPrio) return base;
-  const rango = j => { const p = tbPrioridades(j); return p.reduce((t, x) => t + TB_PRIO.indexOf(x), 0) / p.length; };   // V15.94: Alta < Alta-Media < Media < Media-Baja < Baja
-  const libres = base.filter(j => !j.fijo).map((j, i) => [j, i]).sort((a, b) => rango(a[0]) - rango(b[0]) || a[1] - b[1]).map(x => x[0]);
+  if(!_tbPrioSeq.length) tbPrioSeqOrdenar(base);
+  // V15.99: el orden es el que quedó al ordenar por prioridad (y lo que se haya arrastrado después); lo nuevo entra en su sitio por prioridad
+  const pos = new Map(_tbPrioSeq.map((id, i) => [id, i])), rango = j => tbPrioRango(j);
+  const libres = base.filter(j => !j.fijo).map((j, i) => [j, i]).sort((a, b) => { const pa = pos.get(a[0].id), pb = pos.get(b[0].id);
+    if(pa != null && pb != null) return pa - pb; if(pa == null && pb == null) return rango(a[0]) - rango(b[0]) || a[1] - b[1];
+    return pa == null ? 1 : -1; }).map(x => x[0]);
   return base.map(j => j.fijo ? j : libres.shift());
 }
+let _tbPrioSeq = (() => { try{ return JSON.parse(localStorage.getItem('tb_prio_seq') || '[]'); }catch(e){ return []; } })();
+function tbPrioRango(j){ const p = tbPrioridades(j); return p.reduce((t, x) => t + TB_PRIO.indexOf(x), 0) / p.length; }   // V15.94: Alta < Alta-Media < Media < Media-Baja < Baja
+function tbPrioSeqGuardar(){ try{ localStorage.setItem('tb_prio_seq', JSON.stringify(_tbPrioSeq)); }catch(e){} }
+function tbPrioSeqOrdenar(base){ base = base || tbActivos().filter(j => TB_EST_PENDIENTES.includes(j.estado) || j.estado === 'En pausa');
+  _tbPrioSeq = base.filter(j => !j.fijo).map((j, i) => [j, i]).sort((a, b) => tbPrioRango(a[0]) - tbPrioRango(b[0]) || a[1] - b[1]).map(x => x[0].id); tbPrioSeqGuardar(); }
 const TB_ICO_CERRADO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 const TB_ICO_ABIERTO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 function tbMenuOrden(b){   // V15.52 (Daniel 14/12): Ordenar abre un desplegable con las opciones, como en Documentos
   b.value = _tbPorPrio ? 'prio' : 'cal';
-  psMenuAbrir(b, [['cal', 'Por día del calendario'], ['prio', 'Por prioridad: Alta, Media, Baja']], false, v => { const n = v === 'prio'; if(n === _tbPorPrio) return; _tbPorPrio = n; try{ localStorage.setItem('tb_orden_prio', n ? '1' : '0'); }catch(e){} tbRender(); mostrarToast(n ? 'Ordenados por prioridad. Los del candado no se mueven.' : 'Ordenados por día del calendario'); });
+  psMenuAbrir(b, [['cal', 'Por día del calendario'], ['prio', 'Por prioridad: Alta, Media, Baja']], false, v => { const n = v === 'prio';
+    // V15.99 (reporte f1bd441c, Daniel 22/12: «ordenar por prioridad no es que quede fijado: cada vez que le doy se ordena, y después me dejas deslizar»): cada vez que se elige, se ordena de nuevo y ese orden se puede cambiar arrastrando
+    if(n) tbPrioSeqOrdenar(); else if(!_tbPorPrio) return;
+    _tbPorPrio = n; try{ localStorage.setItem('tb_orden_prio', n ? '1' : '0'); }catch(e){} tbRender(); mostrarToast(n ? 'Ordenados por prioridad. Puedes moverlos arrastrando.' : 'Ordenados por día del calendario'); });
 }
 function tbOrdenPrio(){ _tbPorPrio = !_tbPorPrio; try{ localStorage.setItem('tb_orden_prio', _tbPorPrio ? '1' : '0'); }catch(e){} tbRender(); }
 // V12.46 (Daniel 23/10/2026: «en Trámites o en Historial deberían aparecer todos los albaranes, facturas y proformas, lo mismo que en Control»):
@@ -27325,7 +27346,7 @@ function tbRender(){
   ayuda.style.display = _tbVista === 'historial' ? 'none' : '';
   ayuda.textContent = tbHayFiltros() ? 'Con filtros no se pueden mover los trabajos.' : _tbFiltro !== 'todos' ? 'Solo ' + _tbFiltro + '. Tócalo otra vez para ver todos.' : _tbVista === 'tramites' ? 'Trabajos terminados a los que les falta el albarán, la factura o el cobro.' : _tbVista === 'enmarcha' ? 'Trabajos que ya están en marcha. Mantén pulsado uno y arrástralo para cambiarlo de sitio.' : 'Por su día del calendario. Arrastra para moverlos.';   // V12.79 (reporte ee496dc1): una sola línea
   ayuda.style.display = _tbVista === 'historial' ? 'none' : ''; if(window._tbVistaSuelta){ ayuda.innerHTML = `<span>${ayuda.innerHTML}</span>` + window._tbVistaSuelta; ayuda.style.display = 'flex'; ayuda.style.alignItems = 'center'; ayuda.style.gap = '8px'; ayuda.style.justifyContent = 'space-between'; } else { ayuda.style.display = _tbVista === 'historial' ? 'none' : ''; }
-  if(soloPen && !tbHayFiltros() && _tbFiltro === 'todos'){ ayuda.innerHTML = `<span>${_tbPorPrio ? 'Por prioridad. Los del candado no se mueven.' : 'Por su día del calendario. Arrastra para moverlos.'}</span>`; ayuda.style.display = 'flex'; ayuda.style.alignItems = 'center'; ayuda.style.justifyContent = 'space-between'; ayuda.style.gap = '8px'; }
+  if(soloPen && !tbHayFiltros() && _tbFiltro === 'todos'){ ayuda.innerHTML = `<span>${_tbPorPrio ? 'Por prioridad. Arrastra para moverlos; los del candado no se mueven.' : 'Por su día del calendario. Arrastra para moverlos.'}</span>`; ayuda.style.display = 'flex'; ayuda.style.alignItems = 'center'; ayuda.style.justifyContent = 'space-between'; ayuda.style.gap = '8px'; }
   if(!soloPen) ayuda.style.display = 'none';
   const carta = (j, esHis) => { if(j.virtual){ const d = tbDocDe(j); return d ? (tbDocCartaHtml(j, d) || '') : ''; }
     if(_tbVista !== 'activos' && j.estado !== 'Cancelado' && (j.docs || []).length && !tbDocDe(j) && !_docsListos) return '<div class="tb-cargando" style="padding:12px 6px;font-size:13px;color:var(--ink-soft);">Cargando…</div>';   // V11.89 (Daniel): al cargar no sale primero la tarjeta del trabajo y luego la del albarán
@@ -27736,7 +27757,6 @@ async function tbGuardarOrden(id){
     const card = ev.target.closest('.tb-card'); if(!card || ev.target.closest('button') || !puedeArrastrar()) return;
     // V15.94 (reporte a2d29358, Daniel 22/12: «lo muevo y después se mueve otra vez»): con el orden por prioridad la lista se vuelve a ordenar sola al soltar;
     // ahí no se deja arrastrar y se avisa de cómo moverlo (Ordenar › Por día del calendario)
-    if(_tbPorPrio){ d = {card, x0: x, y0: y, x, y, activo: false, aviso: true, timer: setTimeout(() => { if(d && d.aviso){ mostrarToast('Ordenado por prioridad: para moverlo a mano, en Ordenar elige «Por día del calendario»', 'ok'); d = null; } }, 380)}; return; }
     d = {card, x0: x, y0: y, x, y, activo: false, timer: setTimeout(activar, 380)};
   };
   const mover = (x, y, ev) => {
@@ -27747,7 +27767,9 @@ async function tbGuardarOrden(id){
   const soltar = () => {
     document.removeEventListener('touchmove', tmActivo);
     if(!d) return; const era = d.activo, id = d.card.dataset.id; clearTimeout(d.timer);
-    if(era){ d.clone.remove(); d.card.classList.remove('levantada'); document.body.classList.remove('tb-arrastrando'); _tbIgnorarClic = Date.now(); tbGuardarOrden(id); }
+    if(era){ d.clone.remove(); d.card.classList.remove('levantada'); document.body.classList.remove('tb-arrastrando'); _tbIgnorarClic = Date.now();
+      if(_tbPorPrio){ _tbPrioSeq = [...document.querySelectorAll('#tb-lista .tb-card')].map(e => e.dataset.id).filter(Boolean); tbPrioSeqGuardar(); }   // V15.99: en el orden por prioridad se queda donde lo sueltas
+      else tbGuardarOrden(id); }
     d = null;
   };
   const tmActivo = ev => { const t = ev.touches[0]; if(t) mover(t.clientX, t.clientY, ev); };   // bloquea el desplazamiento, pero solo mientras se arrastra
@@ -28438,16 +28460,22 @@ const ORD_PANT = {
   impuestos: {cont: () => document.getElementById('imp-apartados'), items: c => [...c.children].filter(e => e.matches('details[data-ap]')), key: e => e.dataset.ap},
   control: {cont: () => document.getElementById('view-control'), items: c => [...c.children].filter(e => e.classList.contains('panel') && e.id && e.style.display !== 'none'), key: e => e.id}
 };
-let _ordSec = null, _ordSecCargando = null;
-async function ordCargar(){ if(_ordSec) return _ordSec; if(_ordSecCargando) return _ordSecCargando;
-  _ordSecCargando = (async () => { const o = {}; try{ const {data} = await sb.from('sistema').select('id, data').eq('tipo', 'orden_secciones'); (data || []).forEach(r => { if(r.data && r.data.pantalla) o[r.data.pantalla] = {id: r.id, orden: r.data.orden || []}; }); }catch(e){} _ordSec = o; return o; })();
-  return _ordSecCargando; }
+// V15.99 (Daniel 22/12): el orden se aplica al momento con la copia guardada en el móvil (sin parpadeo); el servidor solo se consulta una vez por sesión y, si otro móvil lo cambió, se corrige
+let _ordSec = (() => { try{ const c = JSON.parse(localStorage.getItem('exg_orden_secciones') || '{}'), o = {}; Object.keys(c).forEach(k => { o[k] = {id: null, orden: c[k]}; }); return o; }catch(e){ return {}; } })(), _ordSecServidor = null;
+function ordCacheGuardar(){ try{ const c = {}; Object.keys(_ordSec).forEach(k => { c[k] = _ordSec[k].orden; }); localStorage.setItem('exg_orden_secciones', JSON.stringify(c)); }catch(e){} }
+async function ordCargar(){ if(_ordSecServidor) return _ordSecServidor;
+  _ordSecServidor = (async () => { try{ const {data} = await sb.from('sistema').select('id, data').eq('tipo', 'orden_secciones'); const antes = JSON.stringify(Object.keys(_ordSec).sort().map(k => [k, _ordSec[k].orden]));
+      (data || []).forEach(r => { if(r.data && r.data.pantalla) _ordSec[r.data.pantalla] = {id: r.id, orden: r.data.orden || []}; }); ordCacheGuardar();
+      return antes !== JSON.stringify(Object.keys(_ordSec).sort().map(k => [k, _ordSec[k].orden])); }catch(e){ return false; } })();
+  return _ordSecServidor; }
 function ordAplicar(p){ const cfg = ORD_PANT[p], c = cfg && cfg.cont(); if(!c || !_ordSec || !_ordSec[p]) return;
   const items = cfg.items(c); if(items.length < 2) return; const ord = _ordSec[p].orden, pos = k => { const i = ord.indexOf(k); return i < 0 ? 1e6 : i; };
   const orig = items.slice(), ordenados = items.slice().sort((a, b) => pos(cfg.key(a)) - pos(cfg.key(b)) || orig.indexOf(a) - orig.indexOf(b));
+  if(ordenados.every((x, i) => x === orig[i])) return;   // ya está en su orden: no se toca nada
   const marca = document.createComment('ord'); c.insertBefore(marca, items[0]); let ant = marca; ordenados.forEach(e => { ant.after(e); ant = e; }); marca.remove(); }
 async function ordPreparar(p){ const cfg = ORD_PANT[p], c = cfg && cfg.cont(); if(!c) return;
-  await ordCargar(); ordAplicar(p);
+  ordAplicar(p);   // al momento, con la copia del móvil
+  ordCargar().then(cambio => { if(cambio) ordAplicar(p); });   // solo si otro móvil lo cambió
   if(cfg.items(c).length < 3) return;
   let b = c.querySelector(':scope > .ord-btn'); if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'btn ord-btn'; b.textContent = 'Editar orden'; b.addEventListener('click', () => ordEditar(p)); }
   c.appendChild(b); }
@@ -28471,7 +28499,7 @@ async function ordGuardar(p){ const cfg = ORD_PANT[p], c = cfg.cont(), b = c.que
   const orden = cfg.items(c).map(cfg.key), prev = (_ordSec || {})[p];
   try{ const fila = {tipo: 'orden_secciones', data: {pantalla: p, orden, actualizado: new Date().toISOString()}};
     const r = prev && prev.id ? await sb.from('sistema').update({data: fila.data}).eq('id', prev.id) : await sb.from('sistema').insert(fila).select('id').single();
-    if(r.error) throw r.error; (_ordSec = _ordSec || {})[p] = {id: (prev && prev.id) || (r.data && r.data.id), orden};
+    if(r.error) throw r.error; (_ordSec = _ordSec || {})[p] = {id: (prev && prev.id) || (r.data && r.data.id), orden}; ordCacheGuardar();
     mostrarToast('Orden guardado para todos ✓', 'ok'); }catch(e){ mostrarToast('No se pudo guardar el orden: ' + errText(e), 'err'); return; }
   const h = c._ord; if(h){ c.removeEventListener('pointerdown', h.abajo); c.removeEventListener('pointermove', h.mover); c.removeEventListener('pointerup', h.arriba); c.removeEventListener('pointercancel', h.arriba); c.removeEventListener('click', h.clic, true); c._ord = null; }
   c.classList.remove('ord-edit'); cfg.items(c).forEach(e => e.classList.remove('ord-item', 'ord-mov')); b.textContent = 'Editar orden'; b.classList.remove('primary'); }
