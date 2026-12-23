@@ -37,10 +37,25 @@ R.lineas = d => (Array.isArray(d.conceptos) ? d.conceptos : []).flatMap(c => { c
     imp: num(c.importe), clase: R.claseLinea(c.descripcion), maq: c.maquina || '', desc: c.descripcion || '', v: 0, impV: 0}]; }).filter(l => l.f);
 
 // ---------- carga ----------
-async function pag(q, cols, fn){ const out = []; let o = 0; while(true){ let b = sb.from(q).select(cols); if(fn) b = fn(b); const {data, error} = await b.order(q === 'polizas_seguro' ? 'flota_id' : 'id', {ascending: true}).range(o, o + 999); if(error){ console.error('RENT carga ' + q, error); R.errores.push(q + ': ' + (error.message || error)); break; } out.push(...(data || [])); if(!data || data.length < 1000) break; o += 1000; } const vistos = new Set(); return out.filter(r => { if(r.id == null) return true; if(vistos.has(r.id)) return false; vistos.add(r.id); return true; }); }
+// V16.14 (Daniel 23/12: «tarda mucho en cargar»): la primera página trae el total y el resto de páginas se piden a la vez, no una detrás de otra
+async function pag(q, cols, fn){ const ord = q === 'polizas_seguro' ? 'flota_id' : 'id', mk = (c, o) => { let b = sb.from(q).select(cols, c ? {count: 'exact'} : undefined); if(fn) b = fn(b); return b.order(ord, {ascending: true}).range(o, o + 999); };
+  const err = e => { console.error('RENT carga ' + q, e); R.errores.push(q + ': ' + (e.message || e)); };
+  const r0 = await mk(true, 0); if(r0.error){ err(r0.error); return []; } const out = [...(r0.data || [])];
+  const kN = 'exg_rent_n_' + q + '_' + cols.length; let est = 0; try{ est = Number(localStorage.getItem(kN)) || 0; }catch(e){}
+  if((r0.data || []).length >= 1000){ const tot = Math.max(Number(r0.count) || 0, est), offs = []; for(let o = 1000; o < Math.max(tot, 2000); o += 1000) offs.push(o);
+    (await Promise.all(offs.map(o => mk(false, o)))).forEach(r => { if(r.error) err(r.error); else out.push(...(r.data || [])); });
+    let o = 1000 * (offs.length + 1); while(out.length >= o){ const r = await mk(false, o); if(r.error){ err(r.error); break; } out.push(...(r.data || [])); if(!r.data || r.data.length < 1000) break; o += 1000; } }
+  try{ localStorage.setItem(kN, String(out.length)); }catch(e){}
+  const vistos = new Set(); return out.filter(r => { if(r.id == null) return true; if(vistos.has(r.id)) return false; vistos.add(r.id); return true; }); }
 R.errores = [];
-R.cargar = async function(forzar){
-  if(R.P && !forzar) return R.P;
+// V16.14: si ya hay una carga en marcha, se espera a esa (antes Control y Rentabilidad la pedían a la vez y se cargaba todo dos veces)
+R.cargar = function(forzar){
+  if(R.P && !forzar) return Promise.resolve(R.P);
+  if(R._prom && !forzar) return R._prom;
+  const g = R._gen = (R._gen || 0) + 1, pr = R._cargar().then(P => { if(R._gen === g) R.P = P; return P; }).finally(() => { if(R._prom === pr) R._prom = null; });
+  return (R._prom = pr);
+};
+R._cargar = async function(){
   R.errores = [];
   const P = {};
   const [docs, gastos, flota, polizas, vinc, imp, sis, tarifas] = await Promise.all([
@@ -62,9 +77,9 @@ R.cargar = async function(forzar){
   try{ P.socios = await costeSociosCargar(); }catch(e){ P.socios = []; R.errores.push('socios: ' + e.message); }
   try{ const {data} = await sb.from('tarifas').select('concepto,precio_particular'); P.tarifas = data || []; }catch(e){ P.tarifas = []; }
   if(window.COSTES){ try{ COSTES.aplicarCfg(sis.find(r => r.tipo === 'costes_config')); P.costes = COSTES.calcular(P, []); }catch(e){ P.costes = null; R.errores.push('costes: ' + e.message); console.error('COSTES', e); } }
-  P.cargadoEn = Date.now(); R.P = P; return P;
+  P.cargadoEn = Date.now(); return P;
 };
-R.invalidar = () => { R.P = null; };
+R.invalidar = () => { R.P = null; R._prom = null; R._gen = (R._gen || 0) + 1; };
 
 
 // ---------- documentos que cuentan como ingreso: una factura sustituye a los albaranes con los que está enlazada (no se suma dos veces) ----------

@@ -5530,12 +5530,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.13" defer></script>
-<script src="costes/norm.js?v=V16.13" defer></script>
-<script src="ajustes/calc.js?v=V16.13" defer></script>
-<script src="tiempo/tiempo.js?v=V16.13" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.14" defer></script>
+<script src="costes/norm.js?v=V16.14" defer></script>
+<script src="ajustes/calc.js?v=V16.14" defer></script>
+<script src="tiempo/tiempo.js?v=V16.14" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.13</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.14</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5684,7 +5684,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.13</div>
+        <div class="sub" id="version-badge">V16.14</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -34126,14 +34126,17 @@ async function cargarDocumentosEconomicosReales(){
     let data = [];
     let desde = 0;
     const TAMAÑO_PAGINA = 1000;
-    while(true){
-      const {data: pagina, error} = await sb.from('documentos_economicos').select('*').eq('fase_estado','activo').is('deleted_at', null).order('created_at',{ascending:false}).range(desde, desde + TAMAÑO_PAGINA - 1);
-      if(error){ console.error('Error cargando documentos económicos:', error); break; }
-      if(!pagina || !pagina.length) break;
-      data = data.concat(pagina);
-      if(pagina.length < TAMAÑO_PAGINA) break; // última página
-      desde += TAMAÑO_PAGINA;
-    }
+    // V16.14 (Daniel 23/12: «tarda mucho en cargar»): la primera página trae el total y las demás se piden todas a la vez, no una detrás de otra
+    const _pagDE = (o, c) => sb.from('documentos_economicos').select('*', c ? {count: 'exact'} : undefined).eq('fase_estado','activo').is('deleted_at', null).order('created_at',{ascending:false}).order('id',{ascending:true}).range(o, o + TAMAÑO_PAGINA - 1);
+    { const r0 = await _pagDE(0, true);
+      if(r0.error) console.error('Error cargando documentos económicos:', r0.error);
+      else { data = r0.data || []; let est = 0; try{ est = Number(localStorage.getItem('exg_docs_n')) || 0; }catch(e){} const tot = Math.max(Number(r0.count) || 0, est);   // si el total no llega, se usa el de la última vez
+        if(data.length >= TAMAÑO_PAGINA){ const offs = []; for(let o = TAMAÑO_PAGINA; o < Math.max(tot, TAMAÑO_PAGINA * 2); o += TAMAÑO_PAGINA) offs.push(o);
+          (await Promise.all(offs.map(o => _pagDE(o)))).forEach(r => { if(r.error) console.error('Error cargando documentos económicos:', r.error); else data = data.concat(r.data || []); });
+          // si mientras tanto entraron documentos nuevos, se sigue pidiendo hasta la última página
+          desde = TAMAÑO_PAGINA * (offs.length + 1); while(data.length >= desde){ const r = await _pagDE(desde); if(r.error || !r.data || !r.data.length) break; data = data.concat(r.data); if(r.data.length < TAMAÑO_PAGINA) break; desde += TAMAÑO_PAGINA; }
+          const vistos = new Set(); data = data.filter(d => !vistos.has(d.id) && vistos.add(d.id)); }
+        try{ localStorage.setItem('exg_docs_n', String(data.length)); }catch(e){} } }
     _cargaMarcas.red = Math.round(performance.now() - _t0);
     if(!data.length){ _docsListos = true; document.dispatchEvent(new Event('exg-docs-listos')); return; }
     _diferirTarjetas = true;
