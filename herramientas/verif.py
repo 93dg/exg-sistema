@@ -37,6 +37,8 @@ async def main():
                 bloqueadas.append(req.method+' '+u.split('/rest/v1/')[-1][:60] if '/rest/v1/' in u else req.method+' '+u[:80])
                 return await route.fulfill(status=200,content_type='application/json',body='[]')
             if '/rest/v1/' in u:
+                # V16.20: como el servidor real, sin sesión se rechaza (así se vio que la barra Deshacer pedía los datos sin sesión y daba 401)
+                if not req.headers.get('authorization'): return await route.fulfill(status=401,content_type='application/json',body='{"message":"sin sesion"}')
                 h=req.headers;cuerpo=json.dumps({"ruta":u[len(U):],"range":h.get('range'),"prefer":h.get('prefer'),"accept":h.get('accept')}).encode()
                 def llamar():
                     try:
