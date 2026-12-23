@@ -2,7 +2,8 @@
   // Comprobaciones de la GUÍA DE DISEÑO EXG sobre lo que se ve de verdad (a 390 px).
   const out = [], W = innerWidth, vistos = new Set();
   // V11.47: se revisa como en el iPhone de Daniel, donde la regla de CSS de la primera letra no siempre llega: cuenta el texto de verdad
-  const _plegados = [...document.querySelectorAll('details:not([open])')]; _plegados.forEach(d => d.open = true);   // V15.63: se revisa también lo plegado
+  const _plegados = [...document.querySelectorAll('details:not([open])')]; _plegados.forEach(d => d.open = true);
+  const _compacto = document.body.classList.contains('tb-compacto'); document.body.classList.remove('tb-compacto');   // V16.18: las tarjetas también se revisan desplegadas   // V15.63: se revisa también lo plegado
   const _sinCss = document.createElement('style'); _sinCss.textContent = '*::first-letter{text-transform:none !important}'; document.head.appendChild(_sinCss);
   const visible = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0' && r.bottom > -100000; };
   const BLOQ = /^(block|flex|grid|list-item|table-cell|inline-block|inline-flex)$/;
@@ -106,8 +107,44 @@
     if(/^[—–-]?$/.test(t) || /ayudante ocasional/i.test(t)) { const k = 'Fila sin nombre: ' + (e.closest('.ct-g, .factura-card-movil, .cc-fila-compacta')?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 70); if(!vistos.has(k)) { vistos.add(k); out.push(['sin_nombre', k]); } } });
   // 11) (revisor 21/12) importes de 1.000 en adelante siempre con su punto de miles, igual en toda la app
   { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd; while ((nd = tw.nextNode())) { const e = nd.parentElement; if (!e || !e.offsetParent || e.closest('script,style,.fc-obra,.cc-fc-obra,.v2-obra')) continue; const m = nd.nodeValue.match(/(?:^|[^\d.,])(\d{4,},\d{2}\s*€)/); if (m) { const t = 'Importe sin punto de miles: ' + m[1]; if (!vistos.has(t)) { vistos.add(t); out.push(['sin_miles', t]); } } } }
+  // 12) (Daniel 23/12/2026: «la app visualmente tiene que verse de calidad; la calidad se logra con consistencia y sin fallos»)
+  //     a) pastilla con hueco vacío (más ancha que su texto) o con el texto partido en dos líneas
+  //     b) textos que se montan uno encima de otro
+  //     c) pastillas de la misma clase con distinta altura en la misma pantalla
+  //     d) la pantalla se puede mover de lado
+  //     e) imagen rota
+  { const esPast = e => { const cs = getComputedStyle(e); const pd = e.parentElement ? getComputedStyle(e.parentElement).display : ''; if (!(/^inline-(block|flex)$/.test(cs.display) || (/^(block|flex)$/.test(cs.display) && /flex|grid/.test(pd) && parseFloat(cs.borderTopLeftRadius) >= Math.min(e.getBoundingClientRect().height, 30) / 2 - 1)) || parseFloat(cs.borderTopLeftRadius) < 6) return false;   // un elemento dentro de una fila flexible es una pastilla aunque el navegador lo diga «block»
+      const fondo = !(cs.backgroundColor === 'rgba(0, 0, 0, 0)' || cs.backgroundColor === 'transparent'), borde = parseFloat(cs.borderTopWidth) > 0 && !/rgba\(.*,\s*0\)$/.test(cs.borderTopColor);
+      return (fondo || borde) && e.getBoundingClientRect().height < 60; };
+    const alturas = new Map();
+    document.querySelectorAll('span, b, i, small, div, label, a').forEach(e => { if (!e.offsetParent || e.closest('#busq-ov,.nav,.mobile-tab-bar,svg,select,.bottom-nav,.no-ajuste,canvas')) return;
+      const t = (e.innerText || '').replace(/\s+/g, ' ').trim(); if (!t || t.length > 60 || e.querySelector('div,p,ul,li,table,button,input') || !esPast(e)) return;
+      const cs = getComputedStyle(e), q = e.getBoundingClientRect(), inner = q.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+      const rg = document.createRange(); rg.selectNodeContents(e); const rs = [...rg.getClientRects()].filter(x => x.width > 1);
+      const tops = [...new Set(rs.map(x => Math.round(x.top)))].sort((a, b) => a - b).filter((v, i, arr) => i === 0 || v - arr[i - 1] > 6);
+      const ancho = rs.length ? Math.max(...rs.map(x => x.right)) - Math.min(...rs.map(x => x.left)) : 0;
+      if (tops.length > 1) { const k = 'Pastilla en dos líneas: ' + t.slice(0, 50); if (!vistos.has(k)) { vistos.add(k); out.push(['pastilla_partida', k]); } }
+      else if (ancho && inner - ancho > 10 && !/justify-content:\s*(center|space)/.test(e.getAttribute('style') || '') && cs.textAlign !== 'center' && cs.justifyContent !== 'center') { const k = 'Pastilla con hueco vacío (' + Math.round(inner - ancho) + ' px): ' + t.slice(0, 50); if (!vistos.has(k)) { vistos.add(k); out.push(['pastilla_hueco', k]); } }
+      const cl = String(e.className || '').trim().split(/\s+/).filter(c => !/^(on|act|active|sel|cc-[a-z]+|tp-.*)$/.test(c)).sort().join('.'); if (cl && tops.length === 1) { const h = Math.round(q.height); const m = alturas.get(cl) || new Map(); m.set(h, (m.get(h) || 0) + 1); alturas.set(cl, m); } });
+    alturas.forEach((m, cl) => { const hs = [...m.keys()]; if (hs.length > 1 && Math.max(...hs) - Math.min(...hs) > 3) { const k = 'Pastillas «' + cl.slice(0, 40) + '» con alturas distintas: ' + hs.sort((a, b) => a - b).join(', ') + ' px'; if (!vistos.has(k)) { vistos.add(k); out.push(['altura_distinta', k]); } } });
+    // b) textos montados: hojas con texto propio dentro de la misma tarjeta cuyos rectángulos se pisan
+    const grupos = new Map();
+    document.querySelectorAll('body *').forEach(e => { if (!e.offsetParent || e.closest('#busq-ov,svg,.nav,.mobile-tab-bar,.bottom-nav,canvas,.no-ajuste,select,option')) return;
+      if (![...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) return; const cs = getComputedStyle(e); if (cs.position === 'fixed' || cs.position === 'sticky') return;
+      const g0 = e.closest('.cm-tile,[class*="card"],.drawer-body,.panel,li,details,tr') || document.body;
+      // lo que está recortado (puntos suspensivos, cajas con overflow oculto) solo cuenta hasta donde se ve
+      let cl = null; for (let q = e; q && q !== document.body; q = q.parentElement) { const qs = getComputedStyle(q); if (qs.overflowX !== 'visible' || qs.overflowY !== 'visible') { const r = q.getBoundingClientRect(); cl = cl ? {left: Math.max(cl.left, r.left), right: Math.min(cl.right, r.right), top: Math.max(cl.top, r.top), bottom: Math.min(cl.bottom, r.bottom)} : {left: r.left, right: r.right, top: r.top, bottom: r.bottom}; } if (q === g0) break; }
+      const rg = document.createRange(); rg.selectNodeContents(e); const rs = [...rg.getClientRects()].map(x => cl ? {left: Math.max(x.left, cl.left), right: Math.min(x.right, cl.right), top: Math.max(x.top, cl.top), bottom: Math.min(x.bottom, cl.bottom)} : x).map(x => ({...x, left: x.left, right: x.right, top: x.top, bottom: x.bottom, width: x.right - x.left, height: x.bottom - x.top})).filter(x => x.width > 2 && x.height > 4); if (!rs.length) return;
+      const g = e.closest('.cm-tile,[class*="card"],.drawer-body,.panel,li,details,tr') || document.body; (grupos.get(g) || grupos.set(g, []).get(g)).push([e, rs]); });
+    grupos.forEach(L => { if (L.length > 80) L = L.slice(0, 80);
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const [a, ra] = L[i], [b, rb] = L[j]; if (a.contains(b) || b.contains(a)) continue;
+        for (const x of ra) for (const y of rb) { const w = Math.min(x.right, y.right) - Math.max(x.left, y.left), h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
+          if (w > 3 && h > 4 && w * h > 0.3 * Math.min(x.width * x.height, y.width * y.height)) { const k = 'Textos montados: «' + (a.innerText || '').trim().slice(0, 30) + '» y «' + (b.innerText || '').trim().slice(0, 30) + '»'; if (!vistos.has(k)) { vistos.add(k); out.push(['solape', k]); } } } } });
+    const se = document.scrollingElement; if (se && se.scrollWidth > innerWidth + 2) out.push(['scroll_lateral', 'La pantalla se mueve de lado: ' + se.scrollWidth + ' px de ancho para ' + innerWidth]);
+    document.querySelectorAll('img').forEach(im => { if (im.offsetParent && im.complete && im.naturalWidth === 0 && im.getAttribute('src')) { const k = 'Imagen rota: ' + im.getAttribute('src').slice(-60); if (!vistos.has(k)) { vistos.add(k); out.push(['imagen_rota', k]); } } }); }
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);
+  if (_compacto) document.body.classList.add('tb-compacto');
   return out;
 })()
