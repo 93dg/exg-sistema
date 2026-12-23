@@ -134,8 +134,24 @@ def reportes_18_12():
     falta('body:has(.c2-toast) #report-bug-btn' in t, 'los botones flotantes no tapan «Deshacer»')
     return out
 DESC['reporte-18-12'] = 'Algo que Daniel pidió en sus reportes del 18/12 ha desaparecido'
+def normas_23_12():
+    # Revisor 23/12: normas de pantalla de Daniel convertidas en comprobación (regla lint_normas_23dic)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-2', 'txt': txt})
+    falta('--liq-banco:#1F9E86' in t, 'la liquidez va siempre en verde agua (#1F9E86, Daniel 22/12)')
+    falta('Hay versión nueva' in t and 'recargarDeVerdad()">Actualizar' in t, 'al volver a la app, aviso «Hay versión nueva · Actualizar» (Daniel 04/11)')
+    falta('>Mostrar más<' in t and 'Mostrar todas (' in t and 'Mostrar 6 más' not in re.sub(r'//[^\n]*', '', t), 'líneas de un documento: «Mostrar más» (sin el 6, reporte 02/11) y «Mostrar todas» (Daniel 02/11)')
+    falta('.overlay:has(> .drawer){align-items:flex-end;padding:0;z-index:3200;}' in t, 'las fichas y ventanas siempre por encima de la barra de abajo (Daniel 26/11)')
+    falta('.sort((a, b) => TB_PRIO.indexOf(a) - TB_PRIO.indexOf(b))' in t, 'prioridades combinadas siempre en orden Alta, Media, Baja (Daniel 22/12)')
+    falta("'Hasta ' + fL(hasta)" in t and "'Desde ' + fL(c.fecha_inicio)" in t, 'Seguros: el actual «Hasta dd/mm» y el nuevo «Desde dd/mm» (Daniel 02/11)')
+    # 16/12 (Daniel): seguros, préstamo, autónomos, SS, impuestos y agua son «gastos recurrentes», nunca «contrato» en lo que se ve
+    for m in re.finditer(r"Nuevo contrato|Datos del contrato|Eliminar contrato|Contrato (?:guardado|eliminado)|' contratos'|hay contratos|sin contrato ·|contrato recurrente|nombre al contrato", re.sub(r'//[^\n]*', '', t)):
+        out.append({'f': 'index.html', 'regla': 'norma-daniel-2', 'txt': '«contrato» en Gastos recurrentes: ' + m.group(0)})
+    return out
+DESC['norma-daniel-2'] = 'Una norma de pantalla de Daniel (nov-dic) ha desaparecido (regla lint_normas_23dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
