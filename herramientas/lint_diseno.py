@@ -150,8 +150,27 @@ def normas_23_12():
         out.append({'f': 'index.html', 'regla': 'norma-daniel-2', 'txt': '«contrato» en Gastos recurrentes: ' + m.group(0)})
     return out
 DESC['norma-daniel-2'] = 'Una norma de pantalla de Daniel (nov-dic) ha desaparecido (regla lint_normas_23dic)'
+def normas_24_12():
+    # Revisor 24/12: normas de pantalla de Daniel convertidas en comprobación (regla lint_normas_24dic)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []; sc = re.sub(r'//[^\n]*', '', t)
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-3', 'txt': txt})
+    falta('if(fin) fin.after(b); else c.appendChild(b);' in t and '<summary>Cálculo detallado</summary>' in t, '«Editar orden» abajo del todo y el desplegable de la Renta «Cálculo detallado» (Daniel 23/12)')
+    falta("!/^HB-/i.test(String(d.numero || ''))" in t, 'Impuestos › Antes de cerrar: los apuntes HB del extracto nunca se ofrecen para otro trimestre (Daniel 23/12)')
+    falta("typeof self.fetch === 'function' ? self.fetch : fetch" in t, 'Deshacer: la lectura previa va con la sesión de Supabase (Daniel 23/12)')
+    falta(not re.search(r'>Emitida<', sc), 'las facturas nunca dicen «Emitida»: izquierda Terminado/Entregada, derecha el cobro (Daniel 23/12)')
+    falta('nombresFlota.map(n => `<span class="tb-chip cc cc-purple">${n}</span>`)' in t, 'Trabajos: una pastilla por máquina, al ancho de su texto (Daniel 23/12)')
+    falta('class="tb-l1b">${escHtml(j.trabajo)}' in t and ':not(.tb-l1):not(.tb-l1b)' in t, 'Trabajos: el trabajo siempre debajo del cliente, también plegado (Daniel 23/12)')
+    falta('id="tb-comp"' in t and '<b>Total estimado</b>' in t, 'Trabajos › Pendientes: apartado fijo «Total estimado» (Daniel 31/10)')
+    falta("'Desplegar todas' : 'Plegar todas'" in t and 'class="ie-pleg-lineas"' in t, 'Editor de documentos: botón fijo de plegar y desplegar todas las líneas (Daniel 21/10)')
+    falta("&& !d.documento_siguiente_id);   // V12.66" in t and "d.fase_estado !== 'historico' && !d.documento_siguiente_id" in t, 'lo que ya pasó a otro documento no cuenta como pendiente en ningún sitio (Daniel 26/10 y 29/10)')
+    falta('.sidebar{position:fixed !important;' in t, 'PC: la barra lateral siempre fija al hacer scroll (Daniel 26/10)')
+    falta('data-plazo="7">1S<' in t and 'data-plazo="30">1M<' in t, 'filtros de plazo con textos cortos 1S, 1M… (Daniel 19/10)')
+    falta('!d.periodo_fiscal && !d.enviado_gestor && (impGastoDeducible(d) > 0.004 || impIvaDeducible(d) > 0.004)' in t, 'Impuestos: un gasto ya mandado al gestor nunca se ofrece para otro trimestre ni se pregunta por gastos que no deducen nada (Daniel 20/10)')
+    return out
+DESC['norma-daniel-3'] = 'Una norma de pantalla de Daniel (oct-dic, 3.er bloque) ha desaparecido (regla lint_normas_24dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
