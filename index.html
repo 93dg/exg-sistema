@@ -5533,12 +5533,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.23" defer></script>
-<script src="costes/norm.js?v=V16.23" defer></script>
-<script src="ajustes/calc.js?v=V16.23" defer></script>
-<script src="tiempo/tiempo.js?v=V16.23" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.24" defer></script>
+<script src="costes/norm.js?v=V16.24" defer></script>
+<script src="ajustes/calc.js?v=V16.24" defer></script>
+<script src="tiempo/tiempo.js?v=V16.24" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.23</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.24</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5690,7 +5690,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.23</div>
+        <div class="sub" id="version-badge">V16.24</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -28522,7 +28522,8 @@ function impPintarApartados(q, anio, D){
   const dudSi = D.gq.filter(d => d.relacion_actividad === 'dudosa');
   const resto = D.gq.filter(d => d.relacion_actividad !== 'dudosa');
   const cero = resto.filter(d => impPct(d) <= 0), mixtos = resto.filter(d => impPct(d) > 0 && impPct(d) < 1), sinMixto = resto.filter(d => impPct(d) >= 1);   // V13.97 (Daniel 13/11: «¿por qué está en mixto?»): lo que se deduce al 0 % (capital del préstamo, impuestos de vehículos que no son nuestros) no es uso mixto, va a No incluidos
-  const pendJust = sinMixto.filter(d => d.estado_justificante !== 'completo' && d.estado_justificante !== 'no_aplica'), incl = sinMixto.filter(d => d.estado_justificante === 'completo' || d.estado_justificante === 'no_aplica');   // V16.23 (reporte b504d9ca): «no aplica» = basta el recibo del banco; antes salían como «sin justificante» aquí y no en Control
+  const sinNif = d => /sin el NIF/i.test(String(d.info_faltante || ''));   // V16.24 (Daniel 24/12): factura sin el NIF de Rafael = justificante no válido, igual que en Control
+  const pendJust = sinMixto.filter(d => (d.estado_justificante !== 'completo' && d.estado_justificante !== 'no_aplica') || sinNif(d)), incl = sinMixto.filter(d => (d.estado_justificante === 'completo' || d.estado_justificante === 'no_aplica') && !sinNif(d));   // V16.23 (reporte b504d9ca): «no aplica» = basta el recibo del banco; antes salían como «sin justificante» aquí y no en Control
   const P = impPendienteFactura(q, anio, D), banco = _impBanco.cargado;
   const incB = P.A.map(g => ({...g, items: g.items.filter(x => x.incl)})).filter(g => g.items.length).map(g => ({...g, total: g.items.reduce((s, x) => s + x.importe, 0)}));
   const noB = P.A.map(g => ({...g, items: g.items.filter(x => !x.incl)})).filter(g => g.items.length).map(g => ({...g, total: g.items.reduce((s, x) => s + x.importe, 0)}));
@@ -28531,7 +28532,7 @@ function impPintarApartados(q, anio, D){
   const filaB = (g, incluido) => { const ids = g.items.map(x => x.id).filter(Boolean), fechas = g.items.map(x => x.fecha).filter(Boolean).sort(), rango = fechas.length ? (fechas[0] === fechas[fechas.length - 1] ? fmt(fechas[0]) : fmt(fechas[0]) + ' a ' + fmt(fechas[fechas.length - 1])) : '';
     const pagos = g.items.slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))).map(x => `<div class="ct-g3">${escHtml(fmt(x.fecha))} · <b>${impEur(x.importe)}</b>${x.det ? ' · ' + escHtml(MAY(x.det).slice(0, 40)) : ''}</div>${fteHtml('Banco' + (x.origen === 'fintable' ? ' (Fintable)' : ''), null)}`).join('');
     return `<div class="ct-g ct-exp" onclick="impToggleFila(event, this)"><div class="ct-g1 imp-fila"><span class="ct-prov">${escHtml(g.prov)}</span><span class="imp-eur n-warn">${impEur(g.total)}</span></div><div style="margin-top:6px;">${impPill(incluido ? 'Estimado' : 'Sin factura', incluido ? 'pend' : 'no')}</div><div class="ct-g2">${g.items.length} ${g.items.length === 1 ? 'pago' : 'pagos'}${rango ? ' · ' + rango : ''}${incluido ? ' · IVA 21 % estimado' : ' · sin factura: no cuenta'}</div><div class="ct-det">${pagos}</div>${ids.length ? `<div class="imp-acc">${incluido ? impBtn('No incluir', `impPendDecision('${ids.join(',')}', false)`) : impBtn('Incluir', `impPendDecision('${ids.join(',')}', true)`, 'primary')}</div>` : ''}</div>`; };
-  const filaJust = d => impFilaGasto(d, impPill('Sin justificante', 'pend'), impBtn('No incluir', `impDudoso('${d.id}','noempresa')`), null);   // V13.98 (reporte 2710cfa6): botón No incluir
+  const filaJust = d => impFilaGasto(d, impPill(/sin el NIF/i.test(String(d.info_faltante || '')) ? 'Sin NIF' : 'Sin justificante', 'pend'), impBtn('No incluir', `impDudoso('${d.id}','noempresa')`), null);   // V13.98 (reporte 2710cfa6): botón No incluir
   const vacio = t => `<div class="empty" style="padding:12px;">${t}</div>`;
   const esDeuda = d => d.categoria === 'Pago de deuda';   // V15.91 (Daniel 22/12): factura con la que se paga una deuda antigua: apartado propio, no es gasto especial
   const inclD = incl.filter(d => d.solo_impuestos && esDeuda(d)), inclE = incl.filter(d => d.solo_impuestos && !esDeuda(d)), inclN = incl.filter(d => !d.solo_impuestos), fqE = (D.fq || []).filter(d => d.solo_impuestos), fqN = (D.fq || []).filter(d => !d.solo_impuestos);
