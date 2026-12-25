@@ -169,8 +169,19 @@ def normas_24_12():
     falta('!d.periodo_fiscal && !d.enviado_gestor && (impGastoDeducible(d) > 0.004 || impIvaDeducible(d) > 0.004)' in t, 'Impuestos: un gasto ya mandado al gestor nunca se ofrece para otro trimestre ni se pregunta por gastos que no deducen nada (Daniel 20/10)')
     return out
 DESC['norma-daniel-3'] = 'Una norma de pantalla de Daniel (oct-dic, 3.er bloque) ha desaparecido (regla lint_normas_24dic)'
+def normas_25_12():
+    # Revisor 25/12: normas de Daniel convertidas en comprobación (regla lint_normas_25dic)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []; sc = re.sub(r'//[^\n]*', '', t)
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-4', 'txt': txt})
+    falta('CALLE INDUSTRIA 12' in t and not re.search(r'Industria,? (?:1[01]|s/n)\b', t, re.I), 'la dirección de la empresa es siempre Calle Industria 12, nunca 10, 11 ni s/n (Daniel 06/10)')
+    falta(not re.search(r'<iframe[^>]*subir\.html', sc, re.I), 'nunca incrustar una página dentro de otra (subir.html dentro del asistente, Daniel 13/10)')
+    falta('Ninguna me sirve: dejar en cola' in t, 'el asistente ofrece siempre «dejar en cola» además de sus propuestas (Daniel 13/10)')
+    falta('data-c3-juntos' in t and 'c3Desplazar' in t and '>Mismo día</button>' in t, 'Planificación: al mover un trabajo que pisa otro siempre se pregunta Desplazar / Mismo día (Daniel 13/10)')
+    return out
+DESC['norma-daniel-4'] = 'Una norma de Daniel (oct, 4.º bloque) ha desaparecido (regla lint_normas_25dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
