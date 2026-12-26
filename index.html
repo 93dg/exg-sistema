@@ -5534,12 +5534,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.25" defer></script>
-<script src="costes/norm.js?v=V16.25" defer></script>
-<script src="ajustes/calc.js?v=V16.25" defer></script>
-<script src="tiempo/tiempo.js?v=V16.25" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.26" defer></script>
+<script src="costes/norm.js?v=V16.26" defer></script>
+<script src="ajustes/calc.js?v=V16.26" defer></script>
+<script src="tiempo/tiempo.js?v=V16.26" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.25</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.26</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5691,7 +5691,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.25</div>
+        <div class="sub" id="version-badge">V16.26</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -14563,7 +14563,7 @@ function renderBreakdownsTable(){
 
 function renderFlotaVencimientos(){   // pestaña Mantenimiento: la ITV de cada máquina, la más urgente primero
   const cont = document.getElementById('flota-mant-lista'); if(!cont) return;
-  const filas = fleet.map(m => ({m, R: flParsear(m.fichaTecnica, m.name)})), con = filas.filter(x => x.R.proxima).sort((a, b) => a.R.proxima.d - b.R.proxima.d), sin = filas.filter(x => !x.R.proxima);
+  const filas = fleet.map(m => ({m, R: flParsear(m.fichaTecnica, m.name, m.itv_vence)})), con = filas.filter(x => x.R.proxima).sort((a, b) => a.R.proxima.d - b.R.proxima.d), sin = filas.filter(x => !x.R.proxima);
   cont.innerHTML = (con.length ? con.map(({m, R}) => `<button type="button" class="fl-ven" onclick="abrirFichaMaquina('${m.id}');flCambiarTab('itv')"><div class="fl-ico ${flIcoClase(m)}">${flIcono(m)}</div><div class="fl-ven-c"><div class="fl-nombre" style="font-size:14px;">${flE(m.modelo || m.name)}</div><div class="fl-ven-d">${m.matricula ? `<span class="fl-placa" style="font-size:11px;">${flE(m.matricula)}</span> ` : ''}${flE(m.clase || m.type || '')}${(m.clase || m.type) ? ' · ' : ''}${flE(R.proxima.base)} ${String(R.proxima.f.getDate()).padStart(2, '0')}/${String(R.proxima.f.getMonth() + 1).padStart(2, '0')}/${R.proxima.f.getFullYear()}</div></div><span class="fl-chip ${R.proxima.estado}">${flTextoDias(R.proxima.d)}</span></button>`).join('') : '<div class="fl-vacio">Ninguna máquina tiene fecha de ITV en su ficha.</div>')
     + (sin.length ? `<div class="fl-vacio" style="margin-top:8px;border-top:1px solid var(--line);padding-top:10px;">Sin fecha de ITV: ${sin.map(x => flE(x.m.clase && x.m.clase !== (x.m.modelo || '') ? (x.m.modelo || x.m.name) + ' (' + x.m.clase + ')' : (x.m.modelo || x.m.name))).join(', ')}.</div>` : '');
 }
@@ -14720,7 +14720,7 @@ async function cargarParticularesFlota(){
       const f = flotaParticular.find(x => x.id === m.id), nd = (m.documentos || []).length;
       // V15.21 (reporte 43719809, Daniel 08/12): la tarjeta de un particular es la misma que la de Maquinaria (un objeto, una tarjeta); las notas van en su ficha
       const pz = flPolizaVigente(m.id), cia = pz ? flCiaCorta(pz.compania) : '', ch = [];
-      if(cia) ch.push(`<span class="fl-chip">Seguro ${flE(cia)}${pz && pz.coste_anual != null ? ' · ' + flEur(pz.coste_anual) + '/año' : ''}</span>`);
+      if(cia) ch.push(flChipSeguro(pz, cia));
       if(nd) ch.push(`<span class="fl-chip">${nd} doc.</span>`);
       return `<button type="button" class="fl-card" data-flota-id="${m.id}" onclick="abrirFichaMaquina('${m.id}')">
         <div class="fl-ico ${flIcoClase(f)}">${flIcono(f)}</div>
@@ -21523,7 +21523,7 @@ function flItem(l){   // una línea del historial de ITV
   const etq = /desfavorable/i.test(l) ? 'mal' : /favorable/i.test(l) ? 'ok' : '';
   return {fecha: m[1], hasta, estado, etq, detalle: resto.replace(/^[—–-]\s*/, '').trim(), raw: l};
 }
-function flParsear(txt, nombre){
+function flParsear(txt, nombre, itvVence){   // V16.26 (revisor 26/12): itvVence = flota.itv_vence, la fecha que se actualiza al pasar la ITV; manda sobre la «Próxima ITV» escrita en la ficha (el Audi A4 1.9 salía con la ITV vencida el 16/12 aunque ya estaba pasada hasta 16/12/2027)
   const R = {titulo: '', ident: [], pesos: [], motor: [], otros: [], itv: null, seguro: null, impuestos: [], proxima: null, avisos: []};
   const parrafos = String(txt || '').replace(/\r/g, '').split(/\n\s*\n/).map(p => p.split('\n').map(l => l.trim()).filter(Boolean)).filter(a => a.length);
   const seg = {lineas: []};
@@ -21545,7 +21545,8 @@ function flParsear(txt, nombre){
   });
   if(seg.lineas.length) R.seguro = seg;
   const todo = String(txt || ''), mp = /Pr[oó]xima ITV\s*:?\s*(\d{2}[\/-]\d{2}[\/-]\d{4})/i.exec(todo);
-  let f = mp ? flFecha(mp[1]) : null, base = mp ? 'Próxima ITV' : '';
+  const iv = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(itvVence || ''));
+  let f = iv ? new Date(+iv[1], +iv[2] - 1, +iv[3]) : mp ? flFecha(mp[1]) : null, base = iv ? 'Válida hasta' : mp ? 'Próxima ITV' : '';
   if(!f && R.itv){ const ult = R.itv.items.slice().reverse().find(x => x.hasta && flFecha(x.hasta) && x.estado !== 'mal'); if(ult){ f = flFecha(ult.hasta); base = 'Válida hasta'; } }
   if(f){ const d = flDias(f); R.proxima = {f, d, txt: flFechaCorta(f), estado: flEstadoDias(d), base}; }
   const pagado = R.impuestos.map(ls => ls.join(' ')).map(s => { const a = /(\d{4})\s*:\s*([\d.,]+)\s*€/.exec(s) || /\(IVTM\)\s*(\d{4})\s*:\s*([\d.,]+)\s*€/.exec(s), p = /PAGADO el (\d{2}\/\d{2}\/\d{4})/i.exec(s); return a ? {anio: a[1], importe: a[2], pagado: p ? p[1] : ''} : null; }).filter(Boolean)[0];
@@ -21571,15 +21572,20 @@ const flBuscar = id => fleet.find(f => f.id === id) || flotaVendida.find(f => f.
 let _flPolGrid = null;
 async function flPolGridCargar(){ try{ const {data} = await sb.from('polizas_seguro').select('flota_id, compania, coste_anual, vigente_desde, vigente_hasta, activa').eq('activa', true); _flPolGrid = data || []; }catch(e){ _flPolGrid = []; } renderFleetGrid(); }
 const flCiaCorta = c => { const t = String(c || '').split(/\s*[(,]/)[0].replace(/\s+(ESPA[ÑN]A|SEGUROS.*|ASSICURAZIONI)$/i, '').trim(); return t ? t.charAt(0) + t.slice(1).toLowerCase() : ''; };
-function flPolizaVigente(id){ const hoy = new Date().toISOString().slice(0, 10), L = (_flPolGrid || []).filter(p => p.flota_id === id); return L.filter(p => !p.vigente_desde || p.vigente_desde <= hoy).sort((a, b) => String(b.vigente_desde || '').localeCompare(String(a.vigente_desde || '')))[0] || L[0] || null; }
+function flPolizaVigente(id){ const hoy = new Date().toISOString().slice(0, 10), L = (_flPolGrid || []).filter(p => p.flota_id === id), rec = (a, b) => String(b.vigente_desde || '').localeCompare(String(a.vigente_desde || ''));
+  // V16.26 (revisor 26/12): una póliza que ya terminó (vigente_hasta pasado) no es la vigente: el Audi A4 1.9 enseñaba «Seguro Mapfre · 382,42 €/año» con la póliza acabada el 16/12. Si todas han terminado, chip rojo con la fecha de fin y «hace N días», como la ITV (Daniel 21/11: sin la palabra «vencida»)
+  const vig = L.filter(p => (!p.vigente_desde || p.vigente_desde <= hoy) && (!p.vigente_hasta || p.vigente_hasta >= hoy)).sort(rec)[0]; if(vig) return vig;
+  const fut = L.filter(p => p.vigente_desde && p.vigente_desde > hoy).sort((a, b) => String(a.vigente_desde).localeCompare(String(b.vigente_desde)))[0]; if(fut) return fut;
+  const ult = L.slice().sort(rec)[0]; return ult ? {...ult, vencido: true} : null; }
+const flChipSeguro = (pz, cia) => pz && pz.vencido ? `<span class="fl-chip mal">Seguro ${flE(cia)} ${flE(flFechaCorta(new Date(pz.vigente_hasta + 'T00:00:00')))} · ${flTextoDias(flDias(new Date(pz.vigente_hasta + 'T00:00:00')))}</span>` : `<span class="fl-chip">Seguro ${flE(cia)}${pz && pz.coste_anual != null ? ' · ' + flEur(pz.coste_anual) + '/año' : ''}</span>`;
 function renderFleetGrid(){
   const cont = document.getElementById('fleet-grid'); if(!cont) return;
   if(_flPolGrid === null){ _flPolGrid = []; flPolGridCargar(); }
   cont.innerHTML = fleet.map(m => {
-    const R = flParsear(m.fichaTecnica, m.name), ch = [];
+    const R = flParsear(m.fichaTecnica, m.name, m.itv_vence), ch = [];
     if(R.proxima) ch.push(`<span class="fl-chip ${R.proxima.estado}">ITV ${R.proxima.txt} · ${flTextoDias(R.proxima.d)}</span>`);   // V14.19 (Daniel 23/11): sin dato no se enseña chip
     const pz = flPolizaVigente(m.id), cia = pz ? flCiaCorta(pz.compania) : flCompania(R);   // V14.17 (reporte 4277fbef): aseguradora y lo que se paga al año
-    if(cia) ch.push(`<span class="fl-chip">Seguro ${flE(cia)}${pz && pz.coste_anual != null ? ' · ' + flEur(pz.coste_anual) + '/año' : ''}</span>`);
+    if(cia) ch.push(flChipSeguro(pz, cia));
     if(R.ivtm) ch.push(`<span class="fl-chip ${R.ivtm.pagado ? 'ok' : 'aviso'}">IVTM ${R.ivtm.anio}${R.ivtm.pagado ? ' ✓' : ''}</span>`);
     const vz = _valFlota && _valFlota[m.id]; if(vz && vz.estimado) ch.push(`<span class="fl-chip venta" title="${flE(vz.fuente || '')}">Compra ≈ ${Math.round(vz.estimado).toLocaleString('es-ES')} €</span>`);   // V14.18 (Daniel 23/11): sin estimación no se enseña «Compra por estimar"   // V8.09
     return `<button type="button" class="fl-card" data-flota-id="${m.id || ''}" onclick="abrirFichaMaquina('${m.id || ''}')">
@@ -21720,7 +21726,7 @@ function renderFichaMaquina(){
   if(ov.classList.contains('fl-inline') && !ov.isConnected){ const t = document.querySelector('.fl-card[data-flota-id="' + _flFichaId + '"]'); if(t && t.offsetParent){ t.after(ov); ov._origen = t; t.classList.add('fl-oculta-ficha'); } else { ov.classList.remove('fl-inline', 'abierto'); document.body.appendChild(ov); _flFichaId = null; return; } }   // V13.28: si la lista se ha vuelto a pintar, la ficha vuelve debajo de su tarjeta
   if(_flTab === 'itv') _flTab = 'tecnica'; if(_flTab === 'docs') _flTab = 'notas';
   if(!_flAsis && !_flAsisCargando){ _flAsisCargando = true; flAsisCargar().then(() => { _flAsisCargando = false; if(_flFichaId) renderFichaMaquina(); }); }
-  const R = flParsear(m.fichaTecnica, m.name), nd = (m.documentos || []).filter(d => !d.retirado).length;
+  const R = flParsear(m.fichaTecnica, m.name, m.itv_vence), nd = (m.documentos || []).filter(d => !d.retirado).length;
   const nG = g => (m.documentos || []).filter(d => !d.retirado && flDocGrupo(d.nombre, d) === g).length;
   const cnt = {permiso: nG('Permiso'), tecnica: nG('Técnica e ITV'), seguro: nG('Seguro'), impuestos: nG('Impuestos'), mant: nG('Mantenimiento'), compat: (m.compat || []).length, notas: nG('Otros')};
   const tabs = FL_TABS.map(([k, l]) => `<button type="button" class="fl-tab ${k === _flTab ? 'act' : ''}" onclick="flCambiarTab('${k}')">${l}${cnt[k] ? `<b>${cnt[k]}</b>` : ''}</button>`).join('');
@@ -21871,7 +21877,7 @@ async function guardarFichaMaquinaInline(id){
 // COPIAR (Daniel 02/10/2026): primero pregunta qué se quiere copiar, con pastillas, y copia solo eso
 function copiarFichaMaquinaInline(id){
   const m = flBuscar(id); if(!m) return;
-  let R = null; try{ R = flParsear(m.fichaTecnica, m.name); }catch(e){}
+  let R = null; try{ R = flParsear(m.fichaTecnica, m.name, m.itv_vence); }catch(e){}
   const kv = a => (a || []).map(([k, v]) => k + ': ' + v).join('\n');
   const mat = (m.matricula || '').trim(), bast = R ? ((R.ident || []).find(([k]) => /bastidor/i.test(k)) || [])[1] : '';
   const titulo = (m.modelo || m.name || '') + (mat ? ' · ' + mat : '');
@@ -22391,7 +22397,7 @@ async function cargarDatosReales(){
           existente.fichaTecnica = m.ficha_tecnica || '';
           existente.documentos = m.documentos || [];
         } else {
-          fleet.push({compat: m.compatibilidades || [], id: m.id, name: m.nombre, type: m.tipo || '', modelo: m.modelo || '', clase: m.clase || '', state: m.estado==='activo' ? 'disponible' : m.estado, matricula: m.matricula||'', fichaTecnica: m.ficha_tecnica||'', documentos: m.documentos||[], notas_historial: m.notas_historial || '', km_actual: m.km_actual, km_fecha: m.km_fecha});
+          fleet.push({compat: m.compatibilidades || [], id: m.id, name: m.nombre, type: m.tipo || '', modelo: m.modelo || '', clase: m.clase || '', state: m.estado==='activo' ? 'disponible' : m.estado, matricula: m.matricula||'', fichaTecnica: m.ficha_tecnica||'', documentos: m.documentos||[], notas_historial: m.notas_historial || '', km_actual: m.km_actual, km_fecha: m.km_fecha, itv_vence: m.itv_vence});
         }
       });
       renderFleetGrid();
@@ -27968,7 +27974,7 @@ function impColor(el, valor, modo){   // 'coste': positivo = malo (se paga); 'si
   const bueno = modo === 'coste' ? valor <= 0.004 : valor >= 0;
   el.classList.add(bueno ? 'n-pos' : 'n-neg');
 }
-function impEur(n){ const v = Number(n||0).toFixed(2), neg = v[0] === '-', [e, d] = v.replace('-', '').split('.'); return (neg ? '-' : '') + e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d + ' €'; }
+function impEur(n){ const v = Number(n||0).toFixed(2), neg = v[0] === '-', [e, d] = v.replace('-', '').split('.'); return (neg ? '-' : '') + e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d + '\u00a0€'; }   // V16.26 (revisor 26/12): espacio fijo antes de €: «24.383,70 €» se partía y el € quedaba solo en otra línea
 function impFecha(v){ const x = new Date(v); return isNaN(x) ? null : x; }
 function impTrim(v){ const x = impFecha(v); return x ? Math.floor(x.getMonth()/3)+1 : null; }
 function impAnioDe(v){ const x = impFecha(v); return x ? x.getFullYear() : null; }
@@ -28122,6 +28128,8 @@ function impSugerenciaPago(k, anio){
   return Math.max(0, (Dk.ingAcum - Dk.gasAcum) * IMP_PORC_130 / 100 - prev);
 }
 function impPlazo(q, anio){ return new Date(anio + (q === 4 ? 1 : 0), IMP_PLAZOS[q][0], IMP_PLAZOS[q][1]); }
+// V16.26: un gasto está pendiente de justificante si no es completo ni «no aplica» (basta el recibo), o si su factura no lleva el NIF de Rafael (V16.24). Lo usan «Antes de cerrar» y la lista de Impuestos
+function impSinJustificante(d){ return (d.estado_justificante !== 'completo' && d.estado_justificante !== 'no_aplica') || /sin el NIF/i.test(String(d.info_faltante || '')); }
 function impIncidencias(q, anio, D, c130){
   const out = [];
   const enQ = d => { const p = impPeriodo(d); return p.anio === anio && p.q === q; };
@@ -28134,7 +28142,7 @@ function impIncidencias(q, anio, D, c130){
   if(sinNum.length) out.push({txt: n(sinNum.length, 'factura emitida sin número', 'facturas emitidas sin número')});
   const gSinIva = D.gq.filter(d => !impGastoTieneIva(d));
   if(gSinIva.length) out.push({txt: n(gSinIva.length, 'gasto con datos fiscales incompletos (sin IVA definido)', 'gastos con datos fiscales incompletos (sin IVA definido)')});
-  const gSinJust = D.gq.filter(d => d.estado_justificante !== 'completo');
+  const gSinJust = D.gq.filter(impSinJustificante);   // V16.26 (revisor 26/12): el mismo criterio que la lista de Impuestos y Control (no_aplica no cuenta; sin el NIF de Rafael sí); antes decía 4 gastos (870,96 €) y Control 7
   if(gSinJust.length) out.push({txt: n(gSinJust.length, 'gasto sin justificante completo', 'gastos sin justificante completo') + ` (${impEur(gSinJust.reduce((s, d) => s + impTotalGasto(d), 0))})`});
   const dudNo = D.excluidos.filter(x => x.d.relacion_actividad === 'dudosa').length, dudSi = D.gq.filter(d => d.relacion_actividad === 'dudosa').length;
   if(dudNo + dudSi) out.push({txt: n(dudNo + dudSi, 'gasto dudoso por decidir', 'gastos dudosos por decidir') + ` (${dudSi} cuentan por ahora, ${dudNo} no): están en sus apartados, más abajo`});
@@ -28221,7 +28229,7 @@ function renderImpuestos(q){
   const total = futuro ? null : (!incompleto303 && c130.completo) ? (q === 4 ? r303 : Math.max(0, r303)) + c130.resultado : null;   // V13.86 (Daniel 11/11): en el 4T el IVA se devuelve, el total es el balance
   const box = $('imp-total-box');
   $('imp-total').textContent = futuro ? '—' : total != null ? (total < 0 ? '+' : total > 0 ? '−' : '') + impEur(Math.abs(total)) : 'Incompleto'; $('imp-total').classList.toggle('n-pos', total != null && total < 0); $('imp-total').classList.toggle('n-neg', total != null && total > 0);
-  $('imp-total-s').textContent = futuro ? 'este trimestre aún no ha empezado' : 'Se paga del 1 al ' + plazo.toLocaleDateString('es-ES', {day: 'numeric', month: 'long'});   // V13.91 (reporte 21f85b90): solo cuándo se paga, con el rango de fechas; fuera el desglose y el «puede quedar en»
+  const _plz = 'del 1 al ' + plazo.toLocaleDateString('es-ES', {day: 'numeric', month: 'long'}); $('imp-total-s').textContent = futuro ? 'este trimestre aún no ha empezado' : total != null && total < -0.004 ? 'A favor · se presenta ' + _plz : total != null && Math.abs(total) <= 0.004 ? 'Se presenta ' + _plz : 'Se paga ' + _plz;   // V16.26 (revisor 26/12; Daniel 11/11: si sale negativo, «a favor» en verde): con el total a favor ponía «Se paga»   // V13.91 (reporte 21f85b90): solo cuándo se paga, con el rango de fechas; fuera el desglose y el «puede quedar en»
   $('imp-total-l').textContent = futuro ? 'Total impuestos (303 + 130)' : 'Total (303 + 130)';
   // cuánto puede bajar y por qué (solo motivos concretos de este trimestre)
   const baja = $('imp-total-baja'); let bajaIva = 0, bajaIrpf = 0; const motivos = [];
@@ -28524,7 +28532,7 @@ function impPintarApartados(q, anio, D){
   const resto = D.gq.filter(d => d.relacion_actividad !== 'dudosa');
   const cero = resto.filter(d => impPct(d) <= 0), mixtos = resto.filter(d => impPct(d) > 0 && impPct(d) < 1), sinMixto = resto.filter(d => impPct(d) >= 1);   // V13.97 (Daniel 13/11: «¿por qué está en mixto?»): lo que se deduce al 0 % (capital del préstamo, impuestos de vehículos que no son nuestros) no es uso mixto, va a No incluidos
   const sinNif = d => /sin el NIF/i.test(String(d.info_faltante || ''));   // V16.24 (Daniel 24/12): factura sin el NIF de Rafael = justificante no válido, igual que en Control
-  const pendJust = sinMixto.filter(d => (d.estado_justificante !== 'completo' && d.estado_justificante !== 'no_aplica') || sinNif(d)), incl = sinMixto.filter(d => (d.estado_justificante === 'completo' || d.estado_justificante === 'no_aplica') && !sinNif(d));   // V16.23 (reporte b504d9ca): «no aplica» = basta el recibo del banco; antes salían como «sin justificante» aquí y no en Control
+  const pendJust = sinMixto.filter(impSinJustificante), incl = sinMixto.filter(d => !impSinJustificante(d));   // V16.23 (reporte b504d9ca): «no aplica» = basta el recibo del banco; antes salían como «sin justificante» aquí y no en Control
   const P = impPendienteFactura(q, anio, D), banco = _impBanco.cargado;
   const incB = P.A.map(g => ({...g, items: g.items.filter(x => x.incl)})).filter(g => g.items.length).map(g => ({...g, total: g.items.reduce((s, x) => s + x.importe, 0)}));
   const noB = P.A.map(g => ({...g, items: g.items.filter(x => !x.incl)})).filter(g => g.items.length).map(g => ({...g, total: g.items.reduce((s, x) => s + x.importe, 0)}));

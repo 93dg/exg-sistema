@@ -180,8 +180,35 @@ def normas_25_12():
     falta('data-c3-juntos' in t and 'c3Desplazar' in t and '>Mismo día</button>' in t, 'Planificación: al mover un trabajo que pisa otro siempre se pregunta Desplazar / Mismo día (Daniel 13/10)')
     return out
 DESC['norma-daniel-4'] = 'Una norma de Daniel (oct, 4.º bloque) ha desaparecido (regla lint_normas_25dic)'
+def normas_26_12():
+    # Revisor 26/12: normas de Daniel (oct, 5.º bloque) convertidas en comprobación (regla lint_normas_26dic)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []; sc = re.sub(r'//[^\n]*', '', t)
+    rp = os.path.join(RAIZ, 'rentabilidad', 'rent.js'); rj = open(rp, encoding='utf-8').read() if os.path.exists(rp) else ''
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-5', 'txt': txt})
+    falta('${l.length} ${escHtml(tbGrupoNombre(k, d))}' in t, 'cabeceras de grupo: primero el número y luego estado e importe («17 Por entregar · 5.597 € sin IVA») (Daniel 31/10)')
+    falta('<h3>Gastos por máquina</h3>' in t and not re.search(r'<button[^>]*>\s*Por (categoría|máquina)\s*</button>', sc), 'Gastos › Resumen: los dos apartados (categoría y máquina) sin botones para elegir (Daniel 31/10)')
+    falta('function contadorLista(' in t and '.cnt-n{font-size:12px' in t, 'el total de una lista con el contador de Documentos: número pequeño a la izquierda, dinero a la derecha (Daniel 31/10 y 13/10)')
+    falta("sb.rpc('avanzar_fase'" in t and 'restaura = ult && ult.tipo === tipo' in t, 'un trabajo es un solo documento que avanza y se puede volver atrás restaurando lo anterior (Daniel 14/10)')
+    falta('.view > .docs-tabs[data-docs-tabs] + .panel' in t, 'Documentos: pestañas de tipo y lista en una sola tarjeta blanca (Daniel 13/10)')
+    falta(r"/^gasto personal\s*[–-]\s*alberto/i.test(d.categoria || '')" in t, 'lo personal de Alberto no cuenta en ningún total de Economía (Daniel 09/10 y 13/10)')
+    falta('class="seleccionar-todo-movil"' in t, '«Seleccionar todos» en su propia línea encima de la primera tarjeta, fuera de los filtros (Daniel 13/10)')
+    falta("RENT.stepHoras(-0.5)" in rj and "h1(8 - hO)" in rj and 'Actualizar datos ·' not in re.sub(r'//[^\n]*', '', rj), 'Ren. obras: selector de horas operativas de media en media hora con la reserva hasta 8 h, sin «Actualizar datos ·…» (Daniel 13/10)')
+    falta(not re.search(r'[Tt]e queda\b', sc) and not re.search(r'[Tt]e queda\b', re.sub(r'//[^\n]*', '', rj)), 'nunca «te queda»: «le queda a la empresa» (Daniel 08/10)')
+    falta('<b id="ai-fab-n"></b>' in t and "'Revisar bandeja · '" in t and 'aiCopiarParaClaude(' in t, 'asistente: contador de la bandeja dentro del círculo, Revisar bandeja y Copiar para Claude (Daniel 07/10)')
+    falta('.tp-albaran{color:' in t and '.tp-proforma{color:' in t and '.fc-tipo-albaran' in t, 'albarán, factura, proforma y presupuesto siempre de su color (Daniel 06/10)')
+    falta('grid-auto-rows:calc(520px / var(--filas, 5))' in t and 'c3-leyenda' not in t, 'Planificación: calendario siempre del tamaño de un mes de 5 semanas y sin leyenda (Daniel 05/10)')
+    falta(not re.search(r'(Compra por estimar|Seguro sin datos|ITV sin datos)', sc), 'Maquinaria: ningún chip sin dato («Compra por estimar», «Seguro sin datos», «ITV sin datos») (Daniel 23/11)')
+    falta('Previsión del 4T' not in sc, 'Impuestos: un dato («Acumulado hasta hoy»), nunca la línea explicativa «Previsión del 4T a…» (Daniel 06/11)')
+    falta(t.count('impSinJustificante') >= 4, 'Impuestos: «Antes de cerrar» y la lista de pendientes de justificante usan el mismo criterio (impSinJustificante), igual que Control (revisor 26/12)')
+    falta("'A favor · se presenta ' + _plz" in t, 'Impuestos: con el total a favor nunca «Se paga» (Daniel 11/11; revisor 26/12)')
+    falta("',' + d + '\\u00a0€'; }" in t, 'impEur con espacio fijo antes de € (el € nunca solo en otra línea; revisor 26/12)')
+    falta(t.count('flParsear(m.fichaTecnica, m.name, m.itv_vence)') >= 4 and 'function flParsear(txt, nombre, itvVence)' in t, 'Flota: la ITV sale de flota.itv_vence, no de la «Próxima ITV» de la ficha (regla itv_de_la_ficha, revisor 26/12)')
+    falta('vigente_hasta >= hoy' in t and 'const flChipSeguro' in t, 'Flota: una póliza terminada nunca se enseña como vigente; si no hay otra, «Seguro … vencido» (regla seguro_vigente, revisor 26/12)')
+    return out
+DESC['norma-daniel-5'] = 'Una norma de Daniel (oct, 5.º bloque) ha desaparecido (regla lint_normas_26dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
