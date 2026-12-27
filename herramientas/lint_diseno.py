@@ -207,8 +207,25 @@ def normas_26_12():
     falta('vigente_hasta >= hoy' in t and 'const flChipSeguro' in t, 'Flota: una póliza terminada nunca se enseña como vigente; si no hay otra, «Seguro … vencido» (regla seguro_vigente, revisor 26/12)')
     return out
 DESC['norma-daniel-5'] = 'Una norma de Daniel (oct, 5.º bloque) ha desaparecido (regla lint_normas_26dic)'
+def normas_27_12():
+    # Revisor 27/12: normas de Daniel (oct, 6.º bloque) convertidas en comprobación (regla lint_normas_27dic)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []; sc = re.sub(r'//[^\n]*', '', t)
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-6', 'txt': txt})
+    i = t.find('id="view-control"'); j = t.find('<div class="view', i + 10); vc = t[i:j] if i > 0 else ''
+    falta(vc and not re.search(r'<h3[^>]*>\s*Correo', vc), 'Control sin apartado de Correo: el correo se vigila por detrás y lo que pide algo va a Tareas (Daniel 19/10)')
+    falta("'En pausa'" in t and "TB_ESTADOS = ['Pendiente', 'Empezado', 'Activo', 'En pausa'" in t, 'Trabajos: existe el estado «En pausa» y sigue en Activos (Daniel 31/10)')
+    falta(not re.search(r'[Ll]o que retira|[Ll]o que cobran? (Rafa|Manolo)', sc) and "'Gasto personal ' + etq" in t, 'Rafa y Manolo: «Gasto personal», nunca «lo que retira» ni salario (Daniel 12/10)')
+    for fn in ('function formatMoneda(', 'function costeEur('):
+        k = t.find(fn); cuerpo = t[k:t.find('\n}', k) + 2] if fn == 'function formatMoneda(' else t[k:t.find('\n', k)]
+        falta(k > 0 and "' €'" not in cuerpo and '\\u00a0€' in cuerpo, fn + ' con espacio fijo antes de € (el € nunca solo en otra línea; revisor 27/12)')
+    k = t.find('const resaltar = t => escHtml(t)'); falta(k > 0 and '\\u00a0€' in t[k:t.find('\n', k)], 'notas de tareas: los importes resaltados llevan espacio fijo antes de € (revisor 27/12)')
+    falta('summary .rec-fila > :is(.rec-pil,.rec-nueva){flex-shrink:0;}' in t, 'Tareas: en la fila plegada la fecha nunca se corta; se acorta el estado (revisor 27/12)')
+    falta("TB_EST_TRAMITES.includes(j.estado)" in t and "'Hacer albarán'" in t and "'Hacer factura'" in t, 'Trámites: cada trabajo ofrece directamente hacer el albarán o la factura (Daniel 14/10)')
+    return out
+DESC['norma-daniel-6'] = 'Una norma de Daniel (oct, 6.º bloque) ha desaparecido (regla lint_normas_27dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
