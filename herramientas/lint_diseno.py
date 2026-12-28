@@ -224,8 +224,17 @@ def normas_27_12():
     falta("TB_EST_TRAMITES.includes(j.estado)" in t and "'Hacer albarán'" in t and "'Hacer factura'" in t, 'Trámites: cada trabajo ofrece directamente hacer el albarán o la factura (Daniel 14/10)')
     return out
 DESC['norma-daniel-6'] = 'Una norma de Daniel (oct, 6.º bloque) ha desaparecido (regla lint_normas_27dic)'
+def normas_28_12():
+    # Revisor 28/12 (reporte de Daniel 27/12: «ni las flechitas ni esos bordes»): lo que se toca (desplegables sin flecha .cm-sel) no lleva recuadro alrededor
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    for m in re.finditer(r'\.cm-sel(?:\.imp-rel)?\{([^}]*)\}', t):
+        c = m.group(1)
+        if re.search(r'border\s*:\s*(?!0|none)[^;]+', c) or re.search(r'background\s*:\s*var\(--paper\)', c):
+            out.append({'f': 'index.html', 'regla': 'norma-daniel-7', 'txt': 'Desplegable sin flecha (.cm-sel) con recuadro: ' + c[:80]})
+    return out
+DESC['norma-daniel-7'] = 'Lo que se toca no lleva recuadro alrededor: ni flechitas ni bordes (reporte de Daniel 27/12, regla lint_normas_28dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:

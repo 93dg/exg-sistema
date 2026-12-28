@@ -143,6 +143,12 @@
     const se = document.scrollingElement; if (se && se.scrollWidth > innerWidth + 2) out.push(['scroll_lateral', 'La pantalla se mueve de lado: ' + se.scrollWidth + ' px de ancho para ' + innerWidth]);
     { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const m = /[\u{1F300}-\u{1FAFF}\u2600-\u26FF\u2709\u270E\u270F\u2705\u274C]/u.exec(n.nodeValue || ''); const pe = n.parentElement; if (!m || !pe || !pe.offsetParent || pe.closest('textarea,input,select,option,script,style')) continue; const k = 'Emoji en la pantalla: ' + m[0] + ' en «' + (n.nodeValue || '').trim().slice(0, 30) + '»'; if (!vistos.has(k)) { vistos.add(k); out.push(['emoji', k]); } } }   // V16.20 (Daniel 23/12: «¿por qué salen esos emojis si no hay emojis en toda la app?»)
     document.querySelectorAll('img').forEach(im => { if (im.offsetParent && im.complete && im.naturalWidth === 0 && im.getAttribute('src')) { const k = 'Imagen rota: ' + im.getAttribute('src').slice(-60); if (!vistos.has(k)) { vistos.add(k); out.push(['imagen_rota', k]); } } }); }
+  // 13) (reporte de Daniel 27/12/2026: «¿por qué sale esa etiqueta así con ese borde? … ni las flechitas ni esos bordes») una etiqueta con fondo nunca va metida en otro recuadro con borde
+  document.querySelectorAll('span, b, small, label, a').forEach(e => { if (!e.offsetParent || e.closest('#busq-ov,.nav,.mobile-tab-bar,.bottom-nav,svg')) return;
+    const cs = getComputedStyle(e); if (!/inline/.test(cs.display) || parseFloat(cs.borderTopLeftRadius) < 4 || cs.backgroundColor === 'rgba(0, 0, 0, 0)' || cs.backgroundColor === 'transparent') return;
+    const t = (e.innerText || '').trim(); if (!t || t.length > 30) return; const p = e.parentElement; if (!p) return; const ps = getComputedStyle(p);
+    const borde = parseFloat(ps.borderTopWidth) > 0 && !/rgba\(.*,\s*0\)$/.test(ps.borderTopColor) && ps.borderTopStyle !== 'none';
+    if (borde && p.getBoundingClientRect().height < 60 && (p.innerText || '').trim() === t) { const k = 'Etiqueta dentro de un recuadro con borde: ' + t; if (!vistos.has(k)) { vistos.add(k); out.push(['etiqueta_recuadro', k]); } } });
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);
