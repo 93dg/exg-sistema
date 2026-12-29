@@ -249,8 +249,26 @@ def normas_29_12():
     falta("g('Pagos pendientes de factura'" not in t and "g('Gastos pendientes de justificante'" not in t and "filaD('Pendientes de factura'" in t, 'Control: una sola fila «Pendientes de factura» (pagos sin factura y facturas que no valen), con el motivo debajo (reporte 28/12)')
     return out
 DESC['norma-daniel-8'] = 'Un solo formato de fecha (dd/mm/aa) y Control compacto con «Pendientes de factura» en una fila (Daniel 06/11 y reportes 28/12, regla lint_normas_29dic)'
+def normas_29_12b():
+    # Revisor 29/12: normas de Daniel que decían «tiene que / solo debe / no puede…» y el revisor no veía (regla lint_normas_29dic_b)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    tj = open(os.path.join(RAIZ, 'tiempo', 'tiempo.js'), encoding='utf-8').read() if os.path.exists(os.path.join(RAIZ, 'tiempo', 'tiempo.js')) else ''
+    th = open(os.path.join(RAIZ, 'tiempo.html'), encoding='utf-8').read() if os.path.exists(os.path.join(RAIZ, 'tiempo.html')) else ''
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-9', 'txt': txt})
+    falta('Reparto recomendado' in t and 'Para qué sirve' in t and 'meses de gastos fijos' in t, 'Control: «Reparto recomendado» y el fondo de reserva con su objetivo (6 meses de gastos fijos) y para qué sirve (Daniel 22/12)')
+    falta('(vMax - v) / rg' in t, 'Control: la franja de Posición neta usa toda la altura, escala de mínimo a máximo (Daniel 22/12)')
+    falta('TB_LUGAR_SEP' in t, 'Nuevo trabajo: el Lugar se elige con pastillas, hasta 2 (Daniel 26/11)')
+    falta(t.count('Logos') >= 1, 'Empresa: apartado Logos (Daniel 19/11)')
+    falta('l/m²' in tj, 'Tiempo: en los 7 días salen los litros por metro cuadrado (Daniel 16/11)')
+    falta('safe-area-inset-top' in th or 'safe-area-inset-top' in tj, 'Tiempo: lo de arriba no va pegado a la barra de estado del iPhone (Daniel 16/11)')
+    falta('safe-area-inset-bottom' in t, 'La barra de abajo baja hasta el borde de la pantalla (Daniel 09/11)')
+    falta(t.count('Imprimir en la oficina') >= 2, '«Imprimir en la oficina» también en los tres puntos de cada documento (Daniel 15/10)')
+    falta('Total estimado' in t, 'Trabajos: «Total estimado» (Daniel 31/10)')
+    return out
+DESC['norma-daniel-9'] = 'Una norma de Daniel («tiene que», «solo debe»…) ha desaparecido (regla lint_normas_29dic_b)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
