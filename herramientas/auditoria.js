@@ -149,6 +149,10 @@
     const t = (e.innerText || '').trim(); if (!t || t.length > 30) return; const p = e.parentElement; if (!p) return; const ps = getComputedStyle(p);
     const borde = parseFloat(ps.borderTopWidth) > 0 && !/rgba\(.*,\s*0\)$/.test(ps.borderTopColor) && ps.borderTopStyle !== 'none';
     if (borde && p.getBoundingClientRect().height < 60 && (p.innerText || '').trim() === t) { const k = 'Etiqueta dentro de un recuadro con borde: ' + t; if (!vistos.has(k)) { vistos.add(k); out.push(['etiqueta_recuadro', k]); } } });
+  // 14) (Daniel 06/11/2026: «solo debe haber un formato de fecha, dd/mm/aa, el de la app»; reporte ee2e84a3 del 28/12: «¿por qué sale la fecha en ese formato?»)
+  //     ninguna fecha con el año en 4 cifras en lo que pinta la app (las notas escritas a mano dentro de una tarea no cuentan)
+  { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd; while ((nd = tw.nextNode())) { const e = nd.parentElement; if (!e || !e.offsetParent || e.closest('script,style,#busq-ov,.rec-desc,.rec-nota,.rec-notas,.gp-nota,[contenteditable=true],.visor-doc')) continue;
+      const m = /\b\d{1,2}\/\d{1,2}\/(19|20)\d\d\b/.exec(nd.nodeValue || ''); if (!m) continue; const t = 'Fecha con el año en 4 cifras: ' + (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 70); if (!vistos.has(t)) { vistos.add(t); out.push(['fecha_formato', t]); } } }
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);

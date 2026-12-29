@@ -233,8 +233,24 @@ def normas_28_12():
             out.append({'f': 'index.html', 'regla': 'norma-daniel-7', 'txt': 'Desplegable sin flecha (.cm-sel) con recuadro: ' + c[:80]})
     return out
 DESC['norma-daniel-7'] = 'Lo que se toca no lleva recuadro alrededor: ni flechitas ni bordes (reporte de Daniel 27/12, regla lint_normas_28dic)'
+def normas_29_12():
+    # Revisor 29/12 (Daniel 06/11: «solo debe haber un formato de fecha, dd/mm/aa»; reportes ee2e84a3 y 4afc1fef del 28/12)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []; sc = re.sub(r'//[^\n]*', '', t)
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-8', 'txt': txt})
+    for m in re.finditer(r"\.split\('-'\)\.reverse\(\)\.join\('/'\)(?!\.replace\()", sc):
+        out.append({'f': 'index.html', 'regla': 'norma-daniel-8', 'txt': 'Fecha dd/mm/aaaa (split-reverse sin acortar el año): ' + sc[max(0, m.start() - 60):m.start()].replace('\n', ' ')})
+    for m in re.finditer(r"toLocaleDateString\('es-ES'\)", sc):
+        ctx = sc[max(0, m.start() - 200):m.start()]
+        if not re.search(r'cel\.|doc\.text|fecha_devengo', ctx): out.append({'f': 'index.html', 'regla': 'norma-daniel-8', 'txt': 'toLocaleDateString sin formato dd/mm/aa: ' + ctx[-70:].replace('\n', ' ')})
+    falta('function fApp(' in t and 'function fechasCortas(' in t, 'Falta el formateador común fApp / fechasCortas (dd/mm/aa)')
+    falta('Saldo según el aviso del banco' not in sc and 'Datos del banco hasta el' not in sc, 'Control: el saldo y el sello del banco son «Saldo fecha hora» y «Banco hasta fecha hora», nada más (reporte 28/12)')
+    falta('class="cm-hero-det"' in t, 'Control: al tocar «Dinero en cuenta» se despliegan debajo los últimos movimientos del banco (reporte 28/12)')
+    falta("g('Pagos pendientes de factura'" not in t and "g('Gastos pendientes de justificante'" not in t and "filaD('Pendientes de factura'" in t, 'Control: una sola fila «Pendientes de factura» (pagos sin factura y facturas que no valen), con el motivo debajo (reporte 28/12)')
+    return out
+DESC['norma-daniel-8'] = 'Un solo formato de fecha (dd/mm/aa) y Control compacto con «Pendientes de factura» en una fila (Daniel 06/11 y reportes 28/12, regla lint_normas_29dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
