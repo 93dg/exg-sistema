@@ -5536,12 +5536,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.31" defer></script>
-<script src="costes/norm.js?v=V16.31" defer></script>
-<script src="ajustes/calc.js?v=V16.31" defer></script>
-<script src="tiempo/tiempo.js?v=V16.31" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.32" defer></script>
+<script src="costes/norm.js?v=V16.32" defer></script>
+<script src="ajustes/calc.js?v=V16.32" defer></script>
+<script src="tiempo/tiempo.js?v=V16.32" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.31</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.32</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5693,7 +5693,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.31</div>
+        <div class="sub" id="version-badge">V16.32</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -8741,6 +8741,7 @@ En Supabase (proyecto EXG, ref sshctqnpuolawtcujxkt) ejecuta select sistema_paso
                 <option>Bizum</option>
                 <option>Tarjeta</option>
                 <option>Pago aplazado</option>
+                <option>Cheque</option>
               </select>
             </div>
             <div id="ie-bank-fields">
@@ -13791,7 +13792,8 @@ async function cambiarTipoDocumento(id, tipo, sinAbrir){
   const extra = {}; if(!restaura && ['factura','proforma'].includes(tipo)) extra.numero = proximoNumero(tipo);
   const {error} = await sb.rpc('cambiar_tipo_documento', {p_documento_id: id, p_tipo: tipo, p_campos_extra: extra});
   if(error){ mostrarToast('Error: ' + errText(error)); return; }
-  if(!restaura && tipo === 'factura'){ await sb.from('documentos_economicos').update({forma_pago: 'TRANSFERENCIA', iban: EMPRESA_BANCO.iban, titular: EMPRESA_BANCO.titular, concepto_transferencia: conceptoDeFactura(extra.numero)}).eq('id', id); }
+  // V16.30 (Daniel 29/12: «la forma de pago por transferencia lo tienes que quitar», se cobra en cheque): al pasar a factura se respeta la forma de pago ya elegida; solo se pone Transferencia si está vacía o ya era transferencia
+  if(!restaura && tipo === 'factura'){ const fp = String(doc.forma_pago || '').toUpperCase(); await sb.from('documentos_economicos').update(!fp || fp === 'TRANSFERENCIA' ? {forma_pago: 'TRANSFERENCIA', iban: EMPRESA_BANCO.iban, titular: EMPRESA_BANCO.titular, concepto_transferencia: conceptoDeFactura(extra.numero)} : {iban: null, titular: null, concepto_transferencia: null}).eq('id', id); }
   mostrarToast(restaura ? `Vuelve a ${tipoDocEtiqueta(tipo).toLowerCase()} como estaba antes.` : `Pasado a ${tipoDocEtiqueta(tipo).toLowerCase()}: es el mismo documento y guarda de qué era antes.`);
   await docRefrescarDesdeBase(id); if(!sinAbrir) openDocumentViewer(id);   // V12.49: se recarga ESE documento (la carga general se saltaba los que ya estaban en memoria y seguía saliendo la proforma)
 }
@@ -13807,7 +13809,9 @@ async function avanzarFaseDocumento(id, tipoDestino){
   const extra = {numero: numeroNuevo};
   // al pasar a FACTURA: forma de pago y datos bancarios predefinidos desde los datos maestros
   // de la empresa, y el concepto de transferencia F+número — nunca queda en blanco ni "undefined"
-  if(tipoDestino==='factura'){
+  // V16.30: si la proforma ya tenía otra forma de pago (cheque, efectivo…), se respeta y no se pone el banco
+  const fpOrigen = String((documentosRealesById[id] || {}).forma_pago || '').toUpperCase();
+  if(tipoDestino==='factura' && (!fpOrigen || fpOrigen === 'TRANSFERENCIA')){
     extra.forma_pago = 'TRANSFERENCIA';
     extra.iban = EMPRESA_BANCO.iban;
     extra.titular = EMPRESA_BANCO.titular;
@@ -21375,7 +21379,7 @@ async function fcLeAnadir(btn){
 // ===== V13.60 FASE 2 (Daniel 05/11): los datos del documento se cambian en la propia tarjeta, tocando lo que se ve =====
 // Tipo: tocar la palabra (Albarán…) despliega el mismo selector del editor. Nº y fecha: tocarlos los vuelve editables ahí mismo.
 // Forma de pago e IVA: pastillas como la del estado. «Datos fiscales cliente»: se despliega debajo. La impresora despliega el modo del PDF (con «Completo con portada»).
-const FC_PAGOS = [['Transferencia', 'Transferencia'], ['Efectivo', 'Efectivo'], ['Bizum', 'Bizum'], ['Tarjeta', 'Tarjeta'], ['Pago aplazado', 'Pago aplazado']];
+const FC_PAGOS = [['Transferencia', 'Transferencia'], ['Efectivo', 'Efectivo'], ['Bizum', 'Bizum'], ['Tarjeta', 'Tarjeta'], ['Pago aplazado', 'Pago aplazado'], ['Cheque', 'Cheque']];   // V16.30 (Daniel 29/12: la aceituna se cobra en cheque)
 const FC_IVAS = [['21', '21 %'], ['10', '10 %'], ['4', '4 %'], ['0', 'Sin IVA'], ['isp', 'Inversión del sujeto pasivo']];
 function fcTipoDe(d){ return d.tipo || d.type; }
 function fcIvaValor(d){ return d.tratamiento_iva === 'isp' ? 'isp' : String(Number(d.iva_pct != null ? d.iva_pct : 21)); }

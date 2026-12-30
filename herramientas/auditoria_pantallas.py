@@ -91,6 +91,7 @@ async def main():
                         if not (0<=n<60): break
                         await pg.wait_for_timeout(5000); n=await pg.evaluate(lon+"('"+vv+"')")
                     if 0<=n<60: res.append({'vista':v,'regla':'no_carga','txt':'La pantalla no cargó sus datos ('+str(n)+' letras)'})
+                    await pg.evaluate("document.fonts.ready.then(()=>1)"); await pg.wait_for_timeout(600)   # V16.30: medir con las fuentes ya cargadas (los «partido en dos líneas» variaban de 22 a 29 entre pasadas)
                     r=await pg.evaluate(AUD)
                     for x in r: res.append({'vista':v,'regla':x[0],'txt':x[1]})
                 except Exception as e: print('EVAL',v,str(e)[:200]); res.append({'vista':v,'regla':'error_revision','txt':'La revisión no pudo ejecutarse: '+str(e)[:120]})   # V15.75: un fallo de la propia revisión bloquea, nunca pasa como «todo bien»
