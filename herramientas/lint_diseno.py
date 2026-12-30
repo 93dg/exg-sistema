@@ -267,8 +267,31 @@ def normas_29_12b():
     falta('Total estimado' in t, 'Trabajos: «Total estimado» (Daniel 31/10)')
     return out
 DESC['norma-daniel-9'] = 'Una norma de Daniel («tiene que», «solo debe»…) ha desaparecido (regla lint_normas_29dic_b)'
+def normas_30_12():
+    # Revisor 30/12: normas de Daniel que no se vigilaban (regla lint_normas_30dic y telefono_fijo_fuera)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    sc = re.sub(r'<style[\s\S]*?</style>', '', t)
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-10', 'txt': txt})
+    for m in re.finditer(r"toLocale(?:Date)?String\('es-ES', ?\{[^}]*month: ?'(?:short|long)'[^}]*\}", sc):
+        o = m.group(0)
+        if 'day' in o and 'weekday' not in o and "month: 'long'" not in o and "month:'long'" not in o:
+            out.append({'f': 'index.html', 'regla': 'norma-daniel-10', 'txt': 'Fecha con el nombre del mes («04 dic 2026»): tiene que ser dd/mm/aa: ' + sc[max(0, m.start() - 60):m.start()].replace('\n', ' ')})
+    for m in re.finditer(r"getDate\(\) ?\+ ?' ' ?\+ ?MESES_(?:ABREV|CORTOS|CORTO_ES)\[", sc):
+        ctx = sc[max(0, m.start() - 120):m.start()]
+        if 'DIAS_SEMANA' not in ctx: out.append({'f': 'index.html', 'regla': 'norma-daniel-10', 'txt': 'Fecha «4 dic» hecha a mano: tiene que ser dd/mm: ' + ctx[-60:].replace('\n', ' ')})
+    for f in ('index.html', 'subir.html', 'tiempo.html'):
+        fp = os.path.join(RAIZ, f)
+        if os.path.exists(fp) and re.search(r'957 ?58 ?40 ?84', open(fp, encoding='utf-8').read()): out.append({'f': f, 'regla': 'norma-daniel-10', 'txt': 'Sale el teléfono fijo 957 584 084 (en desuso: solo el móvil 670 983 221, Daniel 06/10)'})
+    falta("rg.textContent = ' · ' + dm(ini) + ' – ' + dm(fin)" in t, 'Impuestos: «Simulador del trimestre · 01/10 – 31/12», el rango en el título y sin año (Daniel 13/11)')
+    falta('Fijos' in t and 'Variables' in t, 'Simulador del trimestre: un recuadro con «Fijos X €» y «Variables Y €» (Daniel 13/11)')
+    falta('imp-anio' in t, 'Impuestos › Trimestres: el año se elige con la pastilla «Año» (Daniel 26/10)')
+    falta('A qué se va el dinero' not in sc, 'Gastos: título serio «Gastos», nunca «A qué se va el dinero» (Daniel 13/10)')
+    falta("['otros', 'Otros']" not in t and "return 'otros'; }" not in t, 'Tareas: la categoría «Otros» no se usa; cada tarea en su apartado real (Daniel 02/11)')
+    return out
+DESC['norma-daniel-10'] = 'Fechas siempre dd/mm/aa (nunca «04 dic 2026»), sin el teléfono fijo, sin «Otros» en Tareas y normas de Impuestos/Gastos (regla lint_normas_30dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b() + normas_30_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:

@@ -153,6 +153,9 @@
   //     ninguna fecha con el año en 4 cifras en lo que pinta la app (las notas escritas a mano dentro de una tarea no cuentan)
   { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd; while ((nd = tw.nextNode())) { const e = nd.parentElement; if (!e || !e.offsetParent || e.closest('script,style,#busq-ov,.rec-desc,.rec-nota,.rec-notas,.gp-nota,[contenteditable=true],.visor-doc')) continue;
       const m = /\b\d{1,2}\/\d{1,2}\/(19|20)\d\d\b/.exec(nd.nodeValue || ''); if (!m) continue; const t = 'Fecha con el año en 4 cifras: ' + (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 70); if (!vistos.has(t)) { vistos.add(t); out.push(['fecha_formato', t]); } } }
+  // 15) (revisor 30/12: V16.29 dejó «último 04 dic 2026», «Antes del 03 feb 2027», «12 dic» en Tareas): ninguna fecha con el nombre del mes abreviado
+  { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd; while ((nd = tw.nextNode())) { const e = nd.parentElement; if (!e || !e.offsetParent || e.closest('script,style,#busq-ov,.rec-desc,.rec-nota,.rec-notas,.gp-nota,[contenteditable=true],.visor-doc,.calendar-day-head,.c2-nav')) continue;
+      const m = /\b\d{1,2}\.? (ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\.?(?![a-záéíóú])/i.exec(nd.nodeValue || ''); if (!m) continue; const t = 'Fecha con el nombre del mes: ' + (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 70); if (!vistos.has(t)) { vistos.add(t); out.push(['fecha_formato', t]); } } }
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);
