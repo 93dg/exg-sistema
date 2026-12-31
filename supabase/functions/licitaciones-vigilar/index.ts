@@ -1,11 +1,9 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
-// V8 (09/12/2026, Daniel: sección Licitaciones para ver y controlar si el aviso funciona). Igual que V7 y además:
-// - Pide el fichero sin caché (parámetro y cabeceras) porque desde el 30/11 devolvía siempre la misma versión.
-// - Guarda en sistema licitaciones_estado el historial de las últimas 60 revisiones (fecha, páginas, entradas, entrada más nueva, coincidencias, tareas, error).
-// - Si la entrada más nueva del fichero tiene más de 48 h, lo marca como fichero parado (la sección lo enseña en rojo) y crea una tarea una sola vez.
-// - Body {cabecera:true} devuelve el principio del fichero para diagnosticar.
-// V7: aviso automático de licitaciones de Fuente Obejuna y sus 14 pedanías desde el fichero abierto (ATOM) de la Plataforma de Contratación del
-// Sector Público (perfiles del contratante, sin contratos menores); UNA tarea por licitación nueva en sistema (recordatorio, tema licitaciones).
+// V10b (31/12/2026, revisor): sin tareas de licitaciones con el plazo pasado o ya resueltas; título en una línea.
+// V9 (11/12/2026, Daniel: «quiero ver toda la información sin meterme en el pliego»): la ficha sale del propio aviso de la Plataforma
+// (la web de la Plataforma bloquea las lecturas automáticas). Se guardan todos los datos útiles y los enlaces a los pliegos. Body {rellenar:true, horas:N} completa las ya guardadas.
+// V8 (09/12/2026): sin caché, historial de 60 revisiones, aviso de fichero parado. Body {cabecera:true} para diagnosticar.
+// V7: aviso automático de licitaciones de Fuente Obejuna y sus pedanías desde el fichero ATOM de la Plataforma de Contratación; UNA tarea por licitación nueva.
 // Acceso: x-exg-clave = exg_claves.licitaciones-vigilar. Body opcional: {prueba:true} no crea tareas; {horas:N}; {extra:["texto"]}.
 const FEED = "https://contrataciondelestado.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom";
 const FUERTES = ["FUENTE OBEJUNA", "ARGALLON", "CANADA DEL GAMO", "CARDENCHOSA", "LA CORONADA", "NAVALCUERVO", "OJUELOS ALTOS", "OJUELOS BAJOS", "LOS PANCHEZ", "PICONCILLO", "POSADILLA"];
@@ -13,15 +11,10 @@ const AMBIGUAS = ["CUENCA", "LOS MORENOS", "EL PORVENIR", "ALCORNOCAL", "OJUELOS
 const J = { "Content-Type": "application/json" };
 const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: J });
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
-const dec = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+const dec = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#xD;/gi, "").replace(/&#xA;/gi, " ").replace(/&amp;/g, "&");
 const tag = (x: string, t: string) => { const m = x.match(new RegExp("<(?:[a-z-]+:)?" + t + "[^>]*>([\\s\\S]*?)</(?:[a-z-]+:)?" + t + ">", "i")); return m ? dec(m[1].replace(/<!\[CDATA\[|\]\]>/g, "").trim()) : ""; };
 const sinCache = (u: string) => u + (u.includes("?") ? "&" : "?") + "_=" + Date.now();
 const HDR = { "User-Agent": "Mozilla/5.0 EXG-licitaciones", "Accept": "application/atom+xml, application/xml, text/xml", "Cache-Control": "no-cache", "Pragma": "no-cache" };
-
-// V9 (11/12/2026, Daniel: «quiero ver toda la información sin meterme en el pliego»): se lee la ficha de la licitación en la Plataforma
-// y se guardan todos sus campos (etiqueta: valor) y los documentos, para enseñarlos enteros en la sección.
-// V9 (11/12/2026, Daniel: «quiero ver toda la información sin meterme en el pliego»): la ficha sale del propio aviso de la Plataforma
-// (la web de la Plataforma bloquea las lecturas automáticas). Se guardan todos los datos útiles y los enlaces a los pliegos.
 const TIPO: Record<string, string> = { "1": "Suministros", "2": "Servicios", "3": "Obras", "21": "Gestión de servicios públicos", "31": "Concesión de obras", "40": "Colaboración público-privada", "7": "Administrativo especial", "8": "Privado", "50": "Patrimonial" };
 const PROC: Record<string, string> = { "1": "Abierto", "2": "Restringido", "3": "Negociado sin publicidad", "4": "Negociado con publicidad", "5": "Diálogo competitivo", "6": "Contrato menor", "100": "Normas internas" };
 const UNI: Record<string, string> = { MON: "meses", DAY: "días", ANN: "años", WEE: "semanas" };
@@ -67,13 +60,6 @@ Deno.serve(async (req: Request) => {
     if (!clave || !k?.valor || clave !== k.valor) return resp({ error: "no autorizado" }, 401);
     let b: any = {}; try { b = await req.json(); } catch (_) { /* sin cuerpo */ }
     prueba = b.prueba === true || b.cabecera === true;
-    if (typeof b.detalle_html === "string") {   // diagnóstico V9: texto de la ficha de una licitación
-      const r = await fetch(b.detalle_html, { headers: { "User-Agent": HDR["User-Agent"] } });
-      const t = await r.text();
-      const txt = t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, "\n").replace(/&nbsp;/g, " ").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n");
-      const docs = [...t.matchAll(/href="([^"]*(?:GetDocument|documento|\.pdf)[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi)].slice(0, 20).map((m) => [dec(m[1]), m[2].replace(/<[^>]+>/g, "").trim()]);
-      return resp({ status: r.status, texto: txt.slice(0, 9000), docs });
-    }
     if (b.cabecera === true) {
       const r = await fetch(sinCache(FEED), { headers: HDR });
       const t = await r.text();
@@ -101,7 +87,7 @@ Deno.serve(async (req: Request) => {
         if (!(fuertes.some((o) => nAll.includes(o)) || (esEla && AMBIGUAS.some((o) => nOrg.includes(o))))) continue;
         const lk = dec((e.match(/<link[^>]*href="([^"]+)"/) ?? [])[1] ?? "");
         const plazo = tag((e.match(/<cac:TenderSubmissionDeadlinePeriod>[\s\S]*?<\/cac:TenderSubmissionDeadlinePeriod>/) ?? [""])[0], "EndDate");
-        halladas.push({ ...fichaDe(e), id: tag(e, "id"), titulo, org, link: lk, plazo, cpv: tag(e, "ItemClassificationCode"), importe: tag((e.match(/<cac:BudgetAmount>[\s\S]*?<\/cac:BudgetAmount>/) ?? [""])[0], "TotalAmount") || tag(e, "TaxExclusiveAmount"), upd: new Date(upd).toISOString() });
+        halladas.push({ ...fichaDe(e), id: tag(e, "id"), codEstado: tag(e, "ContractFolderStatusCode"), titulo: titulo.replace(/\s+/g, " ").trim(), org, link: lk, plazo, cpv: tag(e, "ItemClassificationCode"), importe: tag((e.match(/<cac:BudgetAmount>[\s\S]*?<\/cac:BudgetAmount>/) ?? [""])[0], "TotalAmount") || tag(e, "TaxExclusiveAmount"), upd: new Date(upd).toISOString() });
       }
       const nx = xml.match(/<link[^>]*rel="next"[^>]*href="([^"]+)"/) ?? xml.match(/<link[^>]*href="([^"]+)"[^>]*rel="next"/);
       url = nx ? dec(nx[1]) : null;
@@ -119,6 +105,8 @@ Deno.serve(async (req: Request) => {
         const clv = "licitacion:" + h.id;
         const { data: ya } = await db.from("sistema").select("id").eq("tipo", "recordatorio").contains("data", { clave: clv }).maybeSingle();
         if (ya) { if (b.rellenar === true) { const { data: rr } = await db.from("sistema").select("data").eq("id", ya.id).single(); if (rr) await db.from("sistema").update({ data: { ...rr.data, licitacion: { ...(rr.data.licitacion || {}), ficha: h.ficha, docs: h.docs } } }).eq("id", ya.id); creadas.push("ficha:" + h.id); } continue; }
+        // Revisor 31/12/2026: la Plataforma reenvía licitaciones ya cerradas cuando actualiza su ficha; no se crea tarea si el plazo ya pasó o ya está adjudicada/resuelta/anulada.
+        if ((h.plazo && h.plazo.slice(0, 10) < hoy) || ["ADJ", "RES", "ANUL"].includes(h.codEstado)) continue;
         const venc = h.plazo ? h.plazo.slice(0, 10) : hoy;
         const corto = ("Licitación " + h.org.replace(/ayuntamiento de /i, "") + ": " + h.titulo).slice(0, 70);
         const { error } = await db.from("sistema").insert({ tipo: "recordatorio", data: { tema: "licitaciones", clave: clv, titulo: "Licitación nueva de " + h.org + ": " + h.titulo, titulo_corto: corto, vence: venc, vence_tipo: "limite", estado: "pendiente", estado_rec: "por_tramitar", estado_desde: hoy, fuente: "Aviso automático de la Plataforma de Contratación (Daniel 25/11/2026)", falta: "Mirar el pliego y decidir si EXG presenta oferta antes del plazo", claves: ["licitacion", h.id], descripcion: "Órgano: " + h.org + (h.cpv ? " · CPV " + h.cpv : "") + (h.importe ? " · presupuesto " + h.importe + " €" : "") + (h.plazo ? " · plazo de presentación hasta " + h.plazo : " · sin plazo en el aviso"), licitacion: { organo: h.org, objeto: h.titulo, importe: h.importe ? Number(h.importe) : null, plazo: h.plazo || null, cpv: h.cpv || null, enlace: h.link, publicada: h.upd, ficha: h.ficha, docs: h.docs }, vinculos: [{ k: clv, url: h.link, auto: true, fecha: hoy, etiqueta: "Plataforma de Contratación: " + h.titulo.slice(0, 80) }] } });
@@ -138,3 +126,4 @@ Deno.serve(async (req: Request) => {
     return resp({ ok: false, error: String(e) }, 500);
   }
 });
+

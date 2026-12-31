@@ -3,6 +3,8 @@
   const out = [], W = innerWidth, vistos = new Set();
   // V11.47: se revisa como en el iPhone de Daniel, donde la regla de CSS de la primera letra no siempre llega: cuenta el texto de verdad
   const _plegados = [...document.querySelectorAll('details:not([open])')]; _plegados.forEach(d => d.open = true);
+  // Revisor 31/12: las tarjetas fuera de la pantalla (content-visibility:auto) no se maquetan y daban «Textos montados: «» y «»» falsos en Albaranes; se revisan maquetadas
+  const _cvis = document.createElement('style'); _cvis.textContent = '*{content-visibility:visible !important}'; document.head.appendChild(_cvis);
   const _compacto = document.body.classList.contains('tb-compacto'); document.body.classList.remove('tb-compacto');   // V16.18: las tarjetas también se revisan desplegadas   // V15.63: se revisa también lo plegado
   const _sinCss = document.createElement('style'); _sinCss.textContent = '*::first-letter{text-transform:none !important}'; document.head.appendChild(_sinCss);
   const visible = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0' && r.bottom > -100000; };
@@ -159,6 +161,7 @@
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);
+  _cvis.remove();
   if (_compacto) document.body.classList.add('tb-compacto');
   return out;
 })()

@@ -290,8 +290,37 @@ def normas_30_12():
     falta("['otros', 'Otros']" not in t and "return 'otros'; }" not in t, 'Tareas: la categoría «Otros» no se usa; cada tarea en su apartado real (Daniel 02/11)')
     return out
 DESC['norma-daniel-10'] = 'Fechas siempre dd/mm/aa (nunca «04 dic 2026»), sin el teléfono fijo, sin «Otros» en Tareas y normas de Impuestos/Gastos (regla lint_normas_30dic)'
+def normas_31_12():
+    # Revisor 31/12: normas de Daniel de oct-nov que no se vigilaban (regla lint_normas_31dic)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    rp = os.path.join(RAIZ, 'rentabilidad', 'rent.js'); rj = open(rp, encoding='utf-8').read() if os.path.exists(rp) else ''
+    sc = re.sub(r'<style[\s\S]*?</style>', '', t)
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-11', 'txt': txt})
+    falta('Coste por máquina' in t and 'Gastos financieros' in t, 'Gastos › Resumen: «Coste por máquina» y el préstamo dentro de «Gastos financieros» (Daniel 03/11)')
+    falta('Análisis de gestión' in t, 'Economía: el «Análisis de gestión» no se quita (Daniel 02/11)')
+    falta(not re.search(r'>\s*Normalizaci[oó]n\s*<', sc) and 'Préstamos' in t and 'Recurrentes' in t, 'Gastos: pestañas Lista, Proveedores, Resumen, Combustible, Préstamos y Recurrentes; «Normalización» no existe (Daniel 31/10)')
+    falta('Camacho' in t, 'Combustible: las ofertas se comparan con la referencia García-Camacho (Daniel 22/10)')
+    falta('valoracion_flota' in rj, 'Rentabilidad: lo invertido sale de Valor flota (valoracion_flota), no se pide otra vez (Daniel 14/10)')
+    falta("Salario ' + nom" in rj and 'Coste real' in rj, 'Ren. obras: «Salario» de Rafa y Manolo y aparte su «Coste real» (Daniel 13/10 y 14/10)')
+    falta('oportunidad' in rj, 'Ren. obras: el coste real lleva el coste de oportunidad de las horas perdidas (Daniel 14/10)')
+    falta('Salario neto' in rj and 'Salario bruto' in rj and 'Coste para la empresa' in rj, 'Coste de personal: bruto, neto y coste calculados cada uno por su lado (Daniel 14/10)')
+    falta('rt-nd' in rj, 'Ren. obras: lo que se despliega se abre tocando toda la línea (Daniel 13/10)')
+    falta('Estamos en precio' in rj, 'Rentabilidad: «¿Estamos en precio?» una línea por máquina con su mínimo (Daniel 13/10)')
+    falta('CON MÁQUINA' in t and 'AI_SUST' in t, 'Asistente: la línea propuesta va como en el albarán (mayúsculas, sustantivo, «CON MÁQUINA») (Daniel 13/10)')
+    falta('abd09215' in t, 'Documentos pendientes: cabecera de una sola línea (Daniel 13/10)')
+    falta('Rectificativa' in t and "'Por revisar'" in t, 'Documentos pendientes: todos los no cobrados, con Por revisar, Aceptado y Rectificativa (Daniel 06/10)')
+    falta('(sin facturar)' in t, 'Pendiente de cobrar incluye lo de la Administración sin facturar, marcado «(sin facturar)» (Daniel 05/10)')
+    falta('fca2991a' in t, 'Menú lateral sin hueco en medio: EXG y el usuario abajo con los apartados (Daniel 14/10)')
+    falta('Dani: 100 € por día' in t, 'Horas de Dani: 100 € por día y los días anteriores al pago (Daniel 14/10)')
+    falta('ceJor' in t, 'Empleado: con jornada parcial la diferencia En B / Con alta cambia (Daniel 01/11)')
+    falta('2b34cc1b' in t, 'Todo apartado con título se puede plegar (Daniel 15/10)')
+    m = re.search(r'select:not\(\.cm-sel select\)\{([^}]*)\}', t)
+    falta(bool(m) and 'border:0' in m.group(1), 'Desplegables sin recuadro: ni flechitas ni bordes en ningún sitio (reporte de Daniel 27/12)')
+    return out
+DESC['norma-daniel-11'] = 'Normas de Daniel de oct-nov (Gastos, Economía, Ren. obras, Documentos pendientes, menú) que no se vigilaban (regla lint_normas_31dic)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b() + normas_30_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b() + normas_30_12() + normas_31_12(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
