@@ -5537,12 +5537,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.33" defer></script>
-<script src="costes/norm.js?v=V16.33" defer></script>
-<script src="ajustes/calc.js?v=V16.33" defer></script>
-<script src="tiempo/tiempo.js?v=V16.33" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.34" defer></script>
+<script src="costes/norm.js?v=V16.34" defer></script>
+<script src="ajustes/calc.js?v=V16.34" defer></script>
+<script src="tiempo/tiempo.js?v=V16.34" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.33</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.34</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5694,7 +5694,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.33</div>
+        <div class="sub" id="version-badge">V16.34</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -10826,6 +10826,38 @@ if(!document.getElementById('sl-css')){ const st = document.createElement('style
 .sl-v>summary{list-style:none;cursor:pointer;padding:8px 0;border-top:1px solid var(--line);font-size:13px;font-weight:700;-webkit-tap-highlight-color:transparent;}.sl-v>summary::-webkit-details-marker{display:none}
 .sl-v[open]>summary{border-left:2px solid var(--orange);padding-left:8px;}.sl-v>div{font-size:12.5px;line-height:1.45;padding:0 0 10px 10px;color:var(--ink);}
 `; document.head.appendChild(st); }
+// V16.34 (Daniel 31/12/2026: «¿cuántas veces accede cada perfil, a dónde accede, a dónde más le da? Para saber cosas a mejorar»).
+// Cada evento de sistema_eventos lleva el perfil de la sesión (columna perfil, la pone la base). Aquí, por perfil y en los últimos 30 días:
+// entradas a la web, último acceso, pantallas más visitadas, botones más pulsados y errores. Mismas tarjetas que Autónomo o SL (sl-c / sl-f).
+const USO_DESDE = '2026-12-31';
+async function usoPintar(){
+  const el = document.getElementById('uso-app'); if(!el || !sb) return;
+  el.innerHTML = '<div class="dir-cargando">Cargando…</div>';
+  const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+  let ev = [];
+  try{ const {data} = await sb.from('sistema_eventos').select('perfil,accion,vista,created_at').not('perfil', 'is', null).gte('created_at', desde).order('created_at', {ascending: false}).limit(10000); ev = data || []; }catch(e){}
+  const nomVista = v => (document.querySelector(`.nav button[data-view="${v}"]`)?.textContent || v || '').trim();
+  const fecha = iso => { const d = new Date(iso); return d.toLocaleDateString('es-ES', {day: '2-digit', month: '2-digit', year: '2-digit'}) + ' ' + d.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'}); };
+  const top = (arr, n) => Object.entries(arr.reduce((m, k) => (m[k] = (m[k] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const fila = (t, v) => `<div class="sl-f"><span>${escHtml(t)}</span><b></b><b>${v}</b></div>`;
+  const PERF = [['dg', 'Dani G'], ['rg', 'Rafa'], ['mg', 'Manolo']];
+  el.innerHTML = `<div class="sl-sub">Últimos 30 días · se registra quién entra desde el ${USO_DESDE.split('-').reverse().map((x, i) => i === 2 ? x.slice(2) : x).join('/')}</div>` + PERF.map(([k, nom]) => {
+    const e = ev.filter(x => x.perfil === k);
+    if(!e.length) return `<div class="sl-c"><h3>${nom}</h3>${fila('Entradas a la web', '0')}</div>`;
+    // una entrada = uso seguido; si pasa más de media hora sin tocar nada, la siguiente acción cuenta como otra entrada (abrir la web desde el móvil no siempre recarga la página)
+    let entradas = 0, prev = 0; e.map(x => Date.parse(x.created_at)).sort((a, b) => a - b).forEach(t => { if(t - prev > 30 * 60000) entradas++; prev = t; });
+    const vistas = top(e.filter(x => x.accion === 'navegacion' && x.vista).map(x => nomVista(x.vista)), 5);
+    const botones = top(e.filter(x => /^accion:/.test(x.accion || '') && !/^accion:(✕|Cerrar)$/.test(x.accion)).map(x => x.accion.slice(7)), 5);
+    const errores = e.filter(x => x.accion === 'error_js' || x.accion === 'error_promesa').length;
+    return `<div class="sl-c"><h3>${nom}</h3>
+      ${fila('Entradas a la web', entradas)}
+      ${fila('Último acceso', fecha(e[0].created_at))}
+      ${fila('Errores en pantalla', errores)}
+      ${vistas.length ? `<div class="sl-f sl-cab"><span>Pantallas más visitadas</span><b></b><b></b></div>${vistas.map(([t, n]) => fila(t, n)).join('')}` : ''}
+      ${botones.length ? `<div class="sl-f sl-cab"><span>Botones más pulsados</span><b></b><b></b></div>${botones.map(([t, n]) => fila(t, n)).join('')}` : ''}
+    </div>`;
+  }).join('');
+}
 async function dirGuardar(){ if(!sb || !_dirId) return; try{ await sb.from('sistema').update({data: _dirDatos, updated_at: new Date().toISOString()}).eq('id', _dirId); }catch(e){ mostrarToast('No se pudo guardar'); } }
 async function dirCargar(forzar){
   const app = document.getElementById('dir-app'); if(!app) return;
@@ -10841,10 +10873,11 @@ function dirDevolver(){ const i = document.getElementById('inv-app'), c = docume
 function dirPintar(){
   const app0 = document.getElementById('dir-app'); if(!app0) return;
   dirDevolver();
-  const pest = `<div class="dir-pest">${[['mando', 'Mando'], ['valor', 'Valor'], ['sl', 'Autónomo o SL'], ['inv', 'Inversiones'], ['emp', 'Empleado']].map(([k, l]) => `<button type="button" data-dir-pest="${k}" class="${_dirPest === k ? 'act' : ''}">${l}</button>`).join('')}</div>`;
+  const pest = `<div class="dir-pest">${[['mando', 'Mando'], ['valor', 'Valor'], ['sl', 'Autónomo o SL'], ['inv', 'Inversiones'], ['emp', 'Empleado'], ['uso', 'Uso']].map(([k, l]) => `<button type="button" data-dir-pest="${k}" class="${_dirPest === k ? 'act' : ''}">${l}</button>`).join('')}</div>`;
   if(_dirPest === 'equipo') _dirPest = 'mando';   // V8.42: Equipo está ahora en Empresa › Personal
   if(_dirPest === 'valor'){ app0.innerHTML = pest + '<div id="vl-app"></div>'; if(_vl) vlPintar(); else vlCargar(); return; }
   if(_dirPest === 'sl'){ app0.innerHTML = pest + '<div id="sl-app"></div>'; slPintar(); return; }
+  if(_dirPest === 'uso'){ app0.innerHTML = pest + '<div id="uso-app"></div>'; usoPintar(); return; }
   // V12.92 (reporte eccae454): Inversiones y Empleado son pestañas de Dirección: su contenido se pone aquí dentro (y vuelve a su sitio al cambiar de pestaña)
   if(_dirPest === 'inv' || _dirPest === 'emp'){ app0.innerHTML = pest + '<div id="dir-hueco"></div>'; const hu = document.getElementById('dir-hueco'), el = document.getElementById(_dirPest === 'inv' ? 'inv-app' : 'ce-app'); if(el) hu.appendChild(el); try{ if(_dirPest === 'inv') invCargar(); else ceCargar(); }catch(e){ console.error(e); } return; }
   app0.innerHTML = pest + '<div id="dir-mando"></div>'; const app = document.getElementById('dir-mando');
