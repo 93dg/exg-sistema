@@ -319,8 +319,19 @@ def normas_31_12():
     falta(bool(m) and 'border:0' in m.group(1), 'Desplegables sin recuadro: ni flechitas ni bordes en ningún sitio (reporte de Daniel 27/12)')
     return out
 DESC['norma-daniel-11'] = 'Normas de Daniel de oct-nov (Gastos, Economía, Ren. obras, Documentos pendientes, menú) que no se vigilaban (regla lint_normas_31dic)'
+def normas_01_01():
+    # Revisor 01/01/2027: normas de Daniel dichas con «quiere que / hay que / no quiere» que la regla normas_sin_comprobar no veía (regla lint_normas_01ene)
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-12', 'txt': txt})
+    falta('id="imp-a-renta"' in t, 'Impuestos › IRPF anual: arriba y destacado lo que saldrá a pagar o a devolver en la Renta (Daniel 11/12)')
+    falta('function tbDocPrevia' in t and "' línea' : ' líneas'" in t, 'Añadir un trabajo a un documento: bajo cada opción obra · fechas · nº de líneas y sus líneas al tocarla (Daniel 23/12)')
+    falta('function impPeriodoDefecto' in t and 'anio = new Date().getFullYear(), $ = id' not in t, 'Impuestos: en el plazo de presentación abre el trimestre que se presenta (en enero el 4T del año anterior) y «Preparar para el gestor» usa el año elegido, no el de hoy (revisor 01/01/2027)')
+    falta("['sl', 'Autónomo o SL']" in t, 'Dirección: pestaña que compara el neto como autónomo frente a SL (Daniel 14/10)')
+    return out
+DESC['norma-daniel-12'] = 'Normas de Daniel dichas con «quiere que / hay que» (IRPF anual con la Renta, previa al añadir un trabajo, autónomo frente a SL) (regla lint_normas_01ene)'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b() + normas_30_12() + normas_31_12(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b() + normas_30_12() + normas_31_12() + normas_01_01(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:

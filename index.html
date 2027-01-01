@@ -5537,12 +5537,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.34" defer></script>
-<script src="costes/norm.js?v=V16.34" defer></script>
-<script src="ajustes/calc.js?v=V16.34" defer></script>
-<script src="tiempo/tiempo.js?v=V16.34" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.35" defer></script>
+<script src="costes/norm.js?v=V16.35" defer></script>
+<script src="ajustes/calc.js?v=V16.35" defer></script>
+<script src="tiempo/tiempo.js?v=V16.35" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.34</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.35</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5694,7 +5694,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.34</div>
+        <div class="sub" id="version-badge">V16.35</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -26892,7 +26892,7 @@ function renderPrestamos(){
           <div style="font-size:11.5px;color:var(--ink-soft);padding:8px 14px 0;">✓ pagada · ● pagada y con intereses sin contar · ○ pendiente</div>
         </div></details>
         <details class="imp-det"><summary>Intereses por año</summary><div class="imp-det-body">${Object.entries(porAnio).map(([a, v]) => `<div class="imp-linea"><span>${a}</span><span class="mono">${PR_EUR(v)}</span></div>`).join('')}<div class="imp-linea tot"><span>Total de intereses del préstamo</span><span class="mono">${PR_EUR(Object.values(porAnio).reduce((s, v) => s + v, 0))}</span></div></div></details>
-        <details class="imp-det"><summary>Documentos (${(p.documentos || []).length})</summary><div class="imp-det-body">${(p.documentos || []).map(d => `<div class="imp-linea"><a href="${escHtml(d.url)}" target="_blank" rel="noopener">📄 ${escHtml(d.nombre)}</a><span></span></div>`).join('') || '<div class="empty" style="padding:10px;">Sin documentos.</div>'}</div></details>
+        <details class="imp-det"><summary>Documentos (${(p.documentos || []).length})</summary><div class="imp-det-body">${(p.documentos || []).map(d => `<div class="imp-linea"><a href="${escHtml(d.url)}" target="_blank" rel="noopener">${escHtml(fechasCortas(d.nombre))}</a><span></span></div>`).join('') || '<div class="empty" style="padding:10px;">Sin documentos.</div>'}</div></details>
       </div></div>`;
   }).join('');
 }
@@ -28241,7 +28241,9 @@ function impMostrarPresentado(q, anio){
   impBloquesTrimestre(false);
 }
 // V12.64 (reporte e862c44c, Daniel: «en el trimestre, ¿dónde está la opción de años?»): pastilla plegable «Año» como las de Tareas; por defecto el año en curso (no se recuerda)
-let _impAnio = new Date().getFullYear();
+// Revisor 01/01/2027: mientras se presenta un trimestre (hasta el día 20 del mes siguiente; el 4T hasta el 30 de enero), Impuestos abre en ese trimestre y su año, no en el trimestre recién empezado que está a 0 €
+function impPeriodoDefecto(){ const h = new Date(), m = h.getMonth(), d = h.getDate(); if(m % 3 === 0 && d <= (m === 0 ? 30 : 20)) return m === 0 ? {anio: h.getFullYear() - 1, q: 4} : {anio: h.getFullYear(), q: m / 3}; return {anio: h.getFullYear(), q: Math.floor(m / 3) + 1}; }
+let _impAnio = impPeriodoDefecto().anio;
 function impAnioSel(){ return _impAnio; }
 function impAnioMontar(){
   const box = document.getElementById('imp-anio-chips'); if(!box || box.dataset.ok) return; box.dataset.ok = '1';
@@ -28255,7 +28257,7 @@ function impAnioMontar(){
 function renderImpuestos(q){
   if(!_impPlegLeido) impPlegLeer();   // V13.98: recuerda plegado/desplegado
   try{ impAnioMontar(); }catch(e){}
-  if(q == null) q = _impQ || (Math.floor(new Date().getMonth()/3)+1);
+  if(q == null) q = _impQ || impPeriodoDefecto().q;
   if(!_docsListos){ impMostrarCargando(); return; }
   if(!impTrimCompleto(q, impAnioSel())){ _impQ = q; try{ localStorage.setItem('imp_q', String(q)); }catch(e){}; document.querySelectorAll('#imp-q button').forEach(b => b.classList.toggle('active', Number(b.dataset.q) === q)); impMostrarPresentado(q, impAnioSel()); return; }
   impBloquesTrimestre(true);
@@ -28266,7 +28268,7 @@ function renderImpuestos(q){
   const hoy = new Date(), ini = new Date(anio, (q-1)*3, 1), fin = new Date(anio, q*3, 0), plazo = impPlazo(q, anio);
   const dias = Math.ceil((plazo - new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 86400000);
   const f = (d, opt) => d.toLocaleDateString('es-ES', opt || {day:'2-digit', month:'2-digit'});
-  $('imp-fechas').innerHTML = `<b>${q}º trimestre</b> · del ${f(ini)} al ${f(fin, {day:'2-digit', month:'2-digit', year:'2-digit'})}<br>Presentación hasta el <b>${f(plazo, {day:'numeric', month:'long', year:'numeric'})}</b> — ` + (dias > 0 ? `faltan ${dias} día${dias === 1 ? '' : 's'}` : dias === 0 ? 'es hoy' : 'plazo pasado') + (ini > hoy ? '<br>Este trimestre aún no ha empezado.' : '');
+  $('imp-fechas').innerHTML = `<b>${q}º trimestre</b> · del ${String(ini.getDate()).padStart(2, '0')}/${String(ini.getMonth() + 1).padStart(2, '0')} al ${f(fin, {day:'2-digit', month:'2-digit', year:'2-digit'})}<br>Presentación hasta el <b>${f(plazo, {day:'2-digit', month:'2-digit', year:'2-digit'})}</b> — ` + (dias > 0 ? `faltan ${dias} día${dias === 1 ? '' : 's'}` : dias === 0 ? 'es hoy' : 'plazo pasado') + (ini > hoy ? '<br>Este trimestre aún no ha empezado.' : '');
 
   // cifras principales
   const futuro = ini > hoy;   // trimestre que aún no ha empezado: sin cifras
@@ -28463,7 +28465,7 @@ async function impSimPintar(){
   const box = document.getElementById('imp-sim'); if(!box) return;
   await impSimLeer(); if(!impSimPintar._docs && !Object.values(documentosRealesById || {}).some(d => d.type === 'albaran')){ impSimPintar._docs = true; try{ await cargarDocumentosEconomicosReales(); }catch(e){} }
   if(!impSimPintar._cob && !Object.keys(_cobrosDoc || {}).length){ impSimPintar._cob = true; try{ await cobrosCargar(); }catch(e){} }
-  const q = _impQ || (Math.floor(new Date().getMonth() / 3) + 1), anio = impAnioSel(), fd = new Date(anio, q * 3, 0);
+  const q = _impQ || impPeriodoDefecto().q, anio = impAnioSel(), fd = new Date(anio, q * 3, 0);
   const fin = fd.getFullYear() + '-' + String(fd.getMonth() + 1).padStart(2, '0') + '-' + String(fd.getDate()).padStart(2, '0'), hoyS = new Date().toISOString().slice(0, 10);
   if(!_impSimPG[fin]){
     if(fin <= hoyS) _impSimPG[fin] = [];
@@ -28729,8 +28731,8 @@ async function impGuardarPago(k){
   }catch(e){ mostrarToast('No se pudo guardar: ' + errText(e), 'err'); }
 }
 async function iniciarImpuestos(){
-  if(!_impPagosCargados){ try{ const pg = localStorage.getItem('imp_pag'), qq = Number(localStorage.getItem('imp_q')); if(pg) _impPag = pg; if(qq >= 1 && qq <= 4) _impQ = qq; }catch(e){} await impCargarPagos(); impPestana(_impPag); return; }
-  if(_impPag === 'anual') renderImpAnual(); else if(_impPag === 'presentadas') renderImpPresentadas(); else if(_impPag === 'deudas') iniciarDeudas(); else renderImpuestos(_impQ || (Math.floor(new Date().getMonth()/3)+1));
+  if(!_impPagosCargados){ try{ const pg = localStorage.getItem('imp_pag'), qq = Number(localStorage.getItem('imp_q')); if(pg) _impPag = pg; if(qq >= 1 && qq <= 4 && _impAnio === new Date().getFullYear() && qq <= Math.floor(new Date().getMonth()/3)+1) _impQ = qq; }catch(e){} await impCargarPagos(); impPestana(_impPag); return; }
+  if(_impPag === 'anual') renderImpAnual(); else if(_impPag === 'presentadas') renderImpPresentadas(); else if(_impPag === 'deudas') iniciarDeudas(); else renderImpuestos(_impQ || impPeriodoDefecto().q);
   impRefrescarBanco();
 }
 // ===== Pestañas de Impuestos: Trimestres / IRPF anual =====
@@ -28816,7 +28818,7 @@ function renderImpPresentadas(){
         <div class="imp-linea tot"><span>Resultado de la autoliquidación</span><span class="mono ${Number(d.resultado) > 0.004 ? 'n-neg' : 'n-pos'}">${impEur(d.resultado)}</span></div>
         ${d.ingresos != null ? `<div class="imp-linea sub"><span>Ingresos declarados</span><span class="imp-eur">${impEur(d.ingresos)}</span></div><div class="imp-linea sub"><span>Gastos declarados</span><span class="imp-eur">${impEur(d.gastos)}</span></div><div class="imp-linea sub"><span>Rendimiento neto</span><span class="mono ${Number(d.rendimiento) >= 0 ? 'n-pos' : 'n-neg'}">${impEur(d.rendimiento)}</span></div>` : ''}
         <div style="font-size:12px;color:var(--ink-soft);line-height:1.6;margin-top:8px;">Presentada el ${f(d.fecha_presentacion)}<br>Por ${escHtml(d.presentador || '—')}${d.via ? ' · ' + escHtml(d.via) : ''}<br>Nº de justificante ${escHtml(d.justificante || '—')} · expediente ${escHtml(d.expediente || '—')}<br>CSV ${escHtml(d.csv || '—')}</div>
-        ${(d.documentos || []).length ? `<div style="margin-top:8px;">${d.documentos.map(x => `<div class="imp-linea"><a href="${escHtml(x.url)}" target="_blank" rel="noopener">📄 ${escHtml(x.nombre)}</a><span></span></div>`).join('')}</div>` : ''}
+        ${(d.documentos || []).length ? `<div style="margin-top:8px;">${d.documentos.map(x => `<div class="imp-linea"><a href="${escHtml(x.url)}" target="_blank" rel="noopener">${escHtml(fechasCortas(x.nombre))}</a><span></span></div>`).join('')}</div>` : ''}
         ${cmp}
       </div></div>`;
   }).join('');
@@ -28927,7 +28929,7 @@ function impMensajeGestor(P, c130, incompleto303){
 }
 function impAbrirGestor(){
   if(!_docsListos){ mostrarToast('Espera un momento: aún se están cargando los documentos.', 'err'); return; }
-  const q = _impQ || (Math.floor(new Date().getMonth()/3)+1), anio = new Date().getFullYear(), $ = id => document.getElementById(id);
+  const q = _impQ || impPeriodoDefecto().q, anio = impAnioSel(), $ = id => document.getElementById(id);   // Revisor 01/01/2027: el año elegido (en enero se prepara el 4T del año anterior)
   const P = impPaquete(q, anio), c130 = impCalc130(q, anio, P.D), inc303 = P.D.gastosSinIvaQ.length > 0;
   document.getElementById('imp-pag-trim').style.display = 'none';
   document.getElementById('imp-pag-gestor').style.display = '';
@@ -28963,7 +28965,7 @@ async function impPdfFactura(d){
   } finally { try{ closeNewInvoiceModal(); }catch(e){} }
 }
 async function impGenerarPaquete(){
-  const q = _impQ || (Math.floor(new Date().getMonth()/3)+1), anio = new Date().getFullYear(), $ = id => document.getElementById(id);
+  const q = _impQ || impPeriodoDefecto().q, anio = impAnioSel(), $ = id => document.getElementById(id);   // Revisor 01/01/2027: el año elegido (en enero se prepara el 4T del año anterior)
   const btn = $('imp-g-btn'), prog = $('imp-g-progreso'); btn.disabled = true;
   const paso = t => { prog.textContent = t; };
   try{
@@ -29096,7 +29098,7 @@ document.querySelectorAll('#imp-q button').forEach(b => b.addEventListener('clic
 document.querySelectorAll('#imp-tabs button').forEach(b => b.addEventListener('click', () => impPestana(b.dataset.p)));
 document.addEventListener('exg-docs-listos', () => {
   try{
-    if(document.getElementById('view-impuestos')?.classList.contains('active')){ if(_impPag === 'anual') renderImpAnual(); else if(_impPag === 'presentadas') renderImpPresentadas(); else if(_impPag === 'trim') renderImpuestos(_impQ || (Math.floor(new Date().getMonth()/3)+1)); }
+    if(document.getElementById('view-impuestos')?.classList.contains('active')){ if(_impPag === 'anual') renderImpAnual(); else if(_impPag === 'presentadas') renderImpPresentadas(); else if(_impPag === 'trim') renderImpuestos(_impQ || impPeriodoDefecto().q); }
     if(document.getElementById('gpro-resumen')?.style.display === 'block') renderPrestamos();   // V13.21: el préstamo está dentro de Resumen
   }catch(e){ console.error(e); }
 });
