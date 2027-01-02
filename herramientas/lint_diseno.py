@@ -330,8 +330,18 @@ def normas_01_01():
     falta("['sl', 'Autónomo o SL']" in t, 'Dirección: pestaña que compara el neto como autónomo frente a SL (Daniel 14/10)')
     return out
 DESC['norma-daniel-12'] = 'Normas de Daniel dichas con «quiere que / hay que» (IRPF anual con la Renta, previa al añadir un trabajo, autónomo frente a SL) (regla lint_normas_01ene)'
+def normas_02_01():
+    # Daniel 02/01/2027 (muy enfadado): sellos de fecha iguales en toda la app, sin pastillas inventadas para ordenar ni títulos que no aportan
+    t = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read(); out = []
+    def falta(ok, txt):
+        if not ok: out.append({'f': 'index.html', 'regla': 'norma-daniel-13', 'txt': txt})
+    falta(not re.search(r'Banco hasta|Última actualización|Calculado con los correos', t), 'Sello de fecha siempre «Actualizado dd/mm/aa hh:mm» (Daniel 02/01/2027)')
+    falta('Datos por completar' not in t, 'Sin el título «Datos por completar»: solo «Pendientes de factura» (Daniel 02/01/2027)')
+    falta("[['fecha', 'Fecha'], ['comercio', 'Comercio']]" not in t, 'Ordenar con el icono de Ordenar, no con pastillas Fecha/Comercio (Daniel 02/01/2027)')
+    return out
+DESC['norma-daniel-13'] = 'Normas de Daniel del 02/01/2027: sellos «Actualizado», icono de Ordenar, sin títulos de más'
 if __name__ == '__main__':
-    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b() + normas_30_12() + normas_31_12() + normas_01_01(); c = cuenta(h)
+    h = hallazgos() + nombre_fila_plegada() + hoja_movil() + control_desglosable() + reportes_18_12() + normas_23_12() + normas_24_12() + normas_25_12() + normas_26_12() + normas_27_12() + normas_28_12() + normas_29_12() + normas_29_12b() + normas_30_12() + normas_31_12() + normas_01_01() + normas_02_01(); c = cuenta(h)
     if '--baseline' in sys.argv:
         json.dump(c, open(BASE, 'w'), indent=0); print('baseline guardada:', len(h)); sys.exit(0)
     if '--todo' in sys.argv:
