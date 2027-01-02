@@ -5537,12 +5537,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.36" defer></script>
-<script src="costes/norm.js?v=V16.36" defer></script>
-<script src="ajustes/calc.js?v=V16.36" defer></script>
-<script src="tiempo/tiempo.js?v=V16.36" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.37" defer></script>
+<script src="costes/norm.js?v=V16.37" defer></script>
+<script src="ajustes/calc.js?v=V16.37" defer></script>
+<script src="tiempo/tiempo.js?v=V16.37" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.36</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.37</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5694,7 +5694,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.36</div>
+        <div class="sub" id="version-badge">V16.37</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -5911,10 +5911,10 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
         <div class="panel-body" id="atencion-list" style="max-height:400px;overflow-y:auto;"></div>
       </div>
 
-      <!-- V14.92 (Daniel 06/12): abajo del todo, cómo va el mes comparado con los anteriores, y el efectivo y lo personal -->
+      <!-- V16.37 (Daniel 02/01/2027: «el título de "el mes" no tiene sentido»): se llama Tesorería. V14.92 (Daniel 06/12): abajo del todo, cómo va el mes comparado con los anteriores, y el efectivo y lo personal -->
       <div class="panel" id="panel-mes" style="margin-bottom:12px;">
         <div class="panel-head" onclick="togglePanelCC('mes')" style="cursor:pointer;justify-content:space-between;align-items:center;">
-          <h3 style="margin:0;">El mes</h3><span id="mes-chevron" style="color:var(--ink-soft);font-size:16px;"></span>
+          <h3 style="margin:0;">Tesorería</h3><span id="mes-chevron" style="color:var(--ink-soft);font-size:16px;"></span>
         </div>
         <div id="mes-body"><div class="panel-body" style="padding-bottom:12px;"><div id="mes-lista"><div class="s" style="color:var(--ink-soft);">Cargando…</div></div></div></div>
       </div>
@@ -12418,7 +12418,10 @@ function combProvPintar(){
 // ===== V15.57 REGLA DE ORO: datos enlazados (Daniel 15/12: «todo tiene que estar interconectado») =====
 // exg_sin_enlazar() lista pagos del banco sin gasto ni contrato, gastos pagados sin su movimiento, combustible sin litros y contratos sin recibos.
 // Cada fila se toca y abre lo que hay que enlazar. Los enlaces automáticos están en la base (trg_a_mov_contrato, enlazar_*).
-async function enlPintar(item, filaD){
+let _pfOrden = (() => { try{ return localStorage.getItem('pf-orden') || 'fecha'; }catch(e){ return 'fecha'; } })();
+function pfOrdenar(v){ _pfOrden = v; try{ localStorage.setItem('pf-orden', v); }catch(e){} const a = window._enlArgs; if(a) enlPintar(a[0], a[1], true); }
+async function enlPintar(item, filaD, abierto){
+  window._enlArgs = [item, filaD];
   const box = document.getElementById('cm-enlaces'); if(!box || !sb) return;
   try{
     const {data: r} = await sb.rpc('exg_sin_enlazar'); if(!r) return;
@@ -12430,10 +12433,20 @@ async function enlPintar(item, filaD){
       // V16.29 (reporte 4afc1fef, Daniel 28/12: «¿qué diferencia hay? Son gastos pendientes de factura todos»): una sola fila con los pagos del banco sin factura y los gastos cuya factura no vale; debajo de cada uno, por qué
       + (() => { const L = (r.pagos_sin_gasto || []).map(x => ({...x, por: 'Pago del banco sin factura', js: `enlMov(${Number(x.id)})`})).concat((r.gastos_sin_justificante || []).map(x => ({...x, por: x.por || 'Factura incompleta', js: `openDocumentViewer('${x.id}')`})))
           .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
-        return L.length ? filaD('Pendientes de factura', String(L.length), L.map(x => `<div onclick="${x.js}" style="cursor:pointer;">${item(escHtml(fechasCortas(String(x.txt || '').replace(/\s*\(aviso del banco\)/i, '').replace(/^TJ-/i, ''))), eur(x.imp), fdx(x.fecha) + ' · ' + escHtml(x.por))}</div>`).join('')) : ''; })()   /* los mismos que Impuestos lista sin factura y sin justificante (V16.23) */
+        // V16.37 (Daniel 02/01/2027: «me tendría que salir algún botón que me dejara ordenarlos por comercio»): ordenar por fecha o agrupados por comercio, con cuántos y cuánto suma cada uno
+        const nom = x => fechasCortas(String(x.txt || '').replace(/\s*\(aviso del banco\)/i, '').replace(/^TJ-/i, '')).trim();
+        const clave = x => nom(x).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 2).join(' ');
+        const fx = x => `<div onclick="${x.js}" style="cursor:pointer;">${item(escHtml(nom(x)), eur(x.imp), fdx(x.fecha) + ' · ' + escHtml(x.por))}</div>`;
+        const chips = `<div class="pf-orden" style="display:flex;gap:6px;margin:2px 0 8px;">` + [['fecha', 'Fecha'], ['comercio', 'Comercio']].map(([v, t]) => `<div class="chip-filter${_pfOrden === v ? ' active' : ''}" onclick="event.stopPropagation();pfOrdenar('${v}')">${t}</div>`).join('') + `</div>`;
+        let cuerpo;
+        if(_pfOrden === 'comercio'){ const G = {}; L.forEach(x => { const k = clave(x) || '—'; (G[k] = G[k] || []).push(x); });
+          cuerpo = Object.keys(G).sort((a, b) => G[b].length - G[a].length || a.localeCompare(b)).map(k => `<div class="cm-sub">${escHtml(nom(G[k][0]))} · ${G[k].length} · ${eur(G[k].reduce((t, x) => t + Math.abs(Number(x.imp || 0)), 0))}</div>` + G[k].map(fx).join('')).join(''); }
+        else cuerpo = L.map(fx).join('');
+        return L.length ? filaD('Pendientes de factura', String(L.length), chips + cuerpo) : ''; })()   /* los mismos que Impuestos lista sin factura y sin justificante (V16.23) */
       + g('Gastos con pago pendiente de registrar', r.gastos_sin_pago, x => `openDocumentViewer('${x.id}')`)
       + g('Combustible pendiente de litros', r.combustible_sin_litros, x => `openDocumentViewer('${x.id}')`)
       + g('Gastos recurrentes con pago pendiente de registrar', r.contratos_sin_recibos, x => `enlContrato('${x.id}')`) + `</div>` : '';
+    if(abierto){ const d = box.querySelector('.pf-orden')?.closest('details'); if(d) d.open = true; }
   }catch(e){ console.warn('sin enlazar', e); }
 }
 function enlContrato(id){ document.querySelector('#nav button[data-view="gastosrec"]')?.click(); let n = 0; const t = setInterval(() => { n++; if(typeof GR !== 'undefined' && GR.cargado){ clearInterval(t); grAbrir(id); } else if(n > 40) clearInterval(t); }, 250); }
