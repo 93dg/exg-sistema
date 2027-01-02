@@ -5537,12 +5537,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.39" defer></script>
-<script src="costes/norm.js?v=V16.39" defer></script>
-<script src="ajustes/calc.js?v=V16.39" defer></script>
-<script src="tiempo/tiempo.js?v=V16.39" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.40" defer></script>
+<script src="costes/norm.js?v=V16.40" defer></script>
+<script src="ajustes/calc.js?v=V16.40" defer></script>
+<script src="tiempo/tiempo.js?v=V16.40" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.39</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.40</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5694,7 +5694,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.39</div>
+        <div class="sub" id="version-badge">V16.40</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -12428,7 +12428,7 @@ async function enlPintar(item, filaD, abierto){
   try{
     const {data: r} = await sb.rpc('exg_sin_enlazar'); if(!r) return;
     const eur = n => Number(n || 0).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €', fdx = f => f ? String(f).slice(0, 10).split('-').reverse().join('/').replace(/\/\d\d(\d\d)$/, '/$1') : '';
-    const fila = (x, js) => `<div onclick="${js}" style="cursor:pointer;">${item(escHtml(fechasCortas(String(x.txt || '').replace(/\s*\(aviso del banco\)/i, '').replace(/^TJ-/i, ''))), eur(x.imp), fdx(x.fecha))}</div>`;
+    const fila = (x, js) => { const t0 = fechasCortas(String(x.txt || '').replace(/\s*\(aviso del banco\)/i, '').replace(/^TJ-/i, '')).trim(), t = t0.length > 30 ? t0.slice(0, 29).trim() + '…' : t0; return `<div onclick="${js}" style="cursor:pointer;">${item(escHtml(t), eur(x.imp), fdx(x.fecha))}</div>`; };   // V16.40: una línea, misma letra
     const g = (t, xs, js) => xs && xs.length ? filaD(t, String(xs.length), xs.map(x => fila(x, js(x))).join('')) : '';
     const total = Number(r.total || 0), al = new Date(r.al || Date.now());
     box.innerHTML = total ? `<div class="cm-tile">`   /* V16.39 (Daniel 02/01: «¿para qué sirve el título de datos por completar?»): sin título ni fecha, solo las filas */
@@ -12437,13 +12437,16 @@ async function enlPintar(item, filaD, abierto){
           .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
         // V16.37 (Daniel 02/01/2027: «me tendría que salir algún botón que me dejara ordenarlos por comercio»): ordenar por fecha o agrupados por comercio, con cuántos y cuánto suma cada uno
         const nom = x => fechasCortas(String(x.txt || '').replace(/\s*\(aviso del banco\)/i, '').replace(/^TJ-/i, '')).trim();
-        const clave = x => nom(x).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 2).join(' ');
-        const fx = x => `<div onclick="${x.js}" style="cursor:pointer;">${item(escHtml(nom(x)), eur(x.imp), fdx(x.fecha) + ' · ' + escHtml(x.por))}</div>`;
+        // V16.40 (Daniel 02/01: separadores y precios descolocados): el comercio es lo que va antes de « · »; cada comercio es una fila que se despliega como las demás, y los textos se cortan en una línea (sin letra más pequeña)
+        const seg = x => nom(x).split(' · ')[0].replace(/\s*\([^)]*$/, '').trim(), resto = x => { const p = nom(x).split(' · '); return p.length > 1 ? p.slice(1).join(' · ') : ''; };
+        const corto = t => t.length > 30 ? t.slice(0, 29).trim() + '…' : t;
+        const clave = x => seg(x).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 2).join(' ');
+        const fx = (x, txt) => `<div onclick="${x.js}" style="cursor:pointer;">${item(escHtml(corto(txt)), eur(x.imp), fdx(x.fecha) + ' · ' + escHtml(x.por))}</div>`;
         const chips = `<div class="pf-orden" style="display:flex;justify-content:flex-end;margin:-2px 0 2px;"><button type="button" class="cli-icon-btn" style="width:30px;height:30px;" onclick="event.stopPropagation();pfOrdenar('${_pfOrden === 'comercio' ? 'fecha' : 'comercio'}')" title="${_pfOrden === 'comercio' ? 'Ordenar por fecha' : 'Agrupar por comercio'}" aria-label="Ordenar"><svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M2 4h8M2 8.5h5.5M2 13h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M13 2v13M13 15l-2.5-2.5M13 15l2.5-2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;   // V16.39 (Daniel 02/01: «pon un icono y ya está»): el mismo icono de Ordenar del resto de la app; cada toque cambia entre fecha y comercio
         let cuerpo;
         if(_pfOrden === 'comercio'){ const G = {}; L.forEach(x => { const k = clave(x) || '—'; (G[k] = G[k] || []).push(x); });
-          cuerpo = Object.keys(G).sort((a, b) => G[b].length - G[a].length || a.localeCompare(b)).map(k => `<div class="cm-sub">${escHtml(nom(G[k][0]))} · ${G[k].length} · ${eur(G[k].reduce((t, x) => t + Math.abs(Number(x.imp || 0)), 0))}</div>` + G[k].map(fx).join('')).join(''); }
-        else cuerpo = L.map(fx).join('');
+          cuerpo = Object.keys(G).sort((a, b) => G[b].length - G[a].length || a.localeCompare(b)).map(k => filaD(escHtml(seg(G[k][0]).length > 20 ? seg(G[k][0]).slice(0, 19).trim() + '…' : seg(G[k][0])) + ' · ' + G[k].length, eur(G[k].reduce((t, x) => t + Math.abs(Number(x.imp || 0)), 0)), G[k].map(x => fx(x, resto(x) || seg(x))).join(''))).join(''); }
+        else cuerpo = L.map(x => fx(x, nom(x))).join('');
         return L.length ? filaD('Pendientes de factura', String(L.length), chips + cuerpo) : ''; })()   /* los mismos que Impuestos lista sin factura y sin justificante (V16.23) */
       + g('Gastos con pago pendiente de registrar', r.gastos_sin_pago, x => `openDocumentViewer('${x.id}')`)
       + g('Combustible pendiente de litros', r.combustible_sin_litros, x => `openDocumentViewer('${x.id}')`)
