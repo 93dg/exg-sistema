@@ -5537,12 +5537,12 @@ window.addEventListener('load', () => { const ya = () => { exgLibLocal('jspdf').
 </script>
 <script src="escaner/escaner.js?v=V11.17" defer></script>
 <script src="marcar/marcar.js?v=V11.17" defer></script>
-<script src="rentabilidad/rent.js?v=V16.35" defer></script>
-<script src="costes/norm.js?v=V16.35" defer></script>
-<script src="ajustes/calc.js?v=V16.35" defer></script>
-<script src="tiempo/tiempo.js?v=V16.35" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
+<script src="rentabilidad/rent.js?v=V16.36" defer></script>
+<script src="costes/norm.js?v=V16.36" defer></script>
+<script src="ajustes/calc.js?v=V16.36" defer></script>
+<script src="tiempo/tiempo.js?v=V16.36" defer></script>   <!-- V14.01: tarjeta del tiempo (también la usa tiempo.html) -->
 <script src="lib/supabase-2.117.2.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js&quot;><\/script>')"></script>
-<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.35</div>
+<div id="version-float" title="Tocar para recargar" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:0;padding:0 8px 4px 14px;z-index:9999;font-size:7px;line-height:9px;color:var(--ink-soft);opacity:0.45;cursor:pointer;font-family:monospace;">V16.36</div>
 <!-- Escritorio: botones individuales -->
 
 <button id="editor-mode-btn" onclick="toggleEditorMode()" title="Modo editor">✏️<span class="rb-label"> Modo editor</span></button>
@@ -5694,7 +5694,7 @@ body.rb-oculta-fab #busq-fab{transform:translateY(170px) !important;opacity:0;po
     <div class="brand">
       <div class="brand-text">
         <div class="name">EXG</div>
-        <div class="sub" id="version-badge">V16.35</div>
+        <div class="sub" id="version-badge">V16.36</div>
       </div>
       <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Contraer menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="sbt-fl" d="M15.5 10l-2 2 2 2"/></svg></button>
       <button class="sidebar-toggle" id="sidebar-tema" onclick="toggleTema()" title="Cambiar tema claro/oscuro" style="margin-left:4px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
@@ -10457,7 +10457,7 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 // en barras tumbadas (el año a la izquierda: no se pisan); trimestres. Ingresos con la norma activa: legal = facturas; sin factura = proformas y
 // albaranes de particulares cobrados sin factura enlazada; la Administración nunca es «sin factura»
 let _e2det = null, _e2cli = null;   // V8.13: dato abierto (se despliega debajo)
-let _e2 = null, _e2Cargando = null, _e2cf = 'todo', _e2anio = new Date().getFullYear(), _e2per = 'año', _e2menu = null;
+let _e2 = null, _e2Cargando = null, _e2cf = 'todo', _e2anio = new Date().getFullYear(), _e2anioElegido = false, _e2per = 'año', _e2menu = null;
 async function econ2Cargar(){
   const box = document.getElementById('econ2'); if(!box || !sb) return;
   e2DeudaCargar();
@@ -10539,6 +10539,8 @@ function econ2Pintar(){
   const fmt = (v, dec) => { const [a, b] = Math.abs(Number(v)).toFixed(dec).split('.'); return (v < 0 ? '−' : '') + a.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (b ? ',' + b : ''); };
   const e = v => fmt(Math.round(v), 0) + ' €', k = v => (v >= 1000 ? (v >= 100000 ? fmt(v / 1000, 0) : fmt(Math.round(v / 100) / 10, 1).replace(/,0$/, '')) + 'k' : fmt(Math.round(v), 0));
   const ing = r => (_e2cf !== 'sin' ? r.legal : 0) + (_e2cf !== 'oficial' ? r.sinF : 0);
+  // Revisor 02/01/2027: el 2 de enero Economía abría en 2027 con ingresos, gastos y resultado a 0 € y la gráfica por trimestre vacía: mientras el año de hoy no tenga nada y no se haya elegido a mano, se abre en el anterior
+  if(!_e2anioElegido && _e2anio === new Date().getFullYear() && !_e2.some(r => r.an === _e2anio && ((r.legal || 0) + (r.sinF || 0) + (r.gasto || 0)) > 0.5) && _e2.some(r => r.an === _e2anio - 1)) _e2anio -= 1;
   const enPer = r => r.an === _e2anio && (_e2per === 'año' || r.tr === Number(_e2per[0]));
   const sel = _e2.filter(enPer), L = sel.reduce((a, r) => a + r.legal, 0), B = sel.reduce((a, r) => a + r.sinF, 0), G = sel.reduce((a, r) => a + r.gasto, 0), I = sel.reduce((a, r) => a + ing(r), 0), R = I - G;
   const RT = (_e2.ret || []).filter(enPer), GP = sel.reduce((a, r) => a + (r.gper || 0), 0), GR = sel.reduce((a, r) => a + (r.ret || 0), 0);   // V9.13 / V11.31: gasto personal de Rafa y Manolo = retiradas + gastos no relacionados con la actividad
@@ -10640,8 +10642,8 @@ document.addEventListener('click', e => {
   const dc = t.closest('[data-e2-doc]'); if(dc){ if(typeof openDocumentViewer === 'function') openDocumentViewer(dc.dataset.e2Doc); return; }
   const dt = t.closest('[data-e2-det]'); if(dt){ _e2det = _e2det === dt.dataset.e2Det ? null : dt.dataset.e2Det; econ2Pintar(); return; }
   const m = t.closest('[data-e2-menu]'); if(m){ _e2menu = _e2menu === m.dataset.e2Menu ? null : m.dataset.e2Menu; econ2Pintar(); return; }
-  const st = t.closest('[data-e2-set]'); if(st){ const id = st.dataset.e2Set, val = st.dataset.v; if(id === 'cf') _e2cf = val; else if(id === 'an') _e2anio = Number(val); else _e2per = val; _e2menu = null; econ2Pintar(); return; }
-  const an = t.closest('[data-e2-anio]'); if(an){ _e2anio = Number(an.dataset.e2Anio); econ2Pintar(); return; }
+  const st = t.closest('[data-e2-set]'); if(st){ const id = st.dataset.e2Set, val = st.dataset.v; if(id === 'cf') _e2cf = val; else if(id === 'an'){ _e2anio = Number(val); _e2anioElegido = true; } else _e2per = val; _e2menu = null; econ2Pintar(); return; }
+  const an = t.closest('[data-e2-anio]'); if(an){ _e2anio = Number(an.dataset.e2Anio); _e2anioElegido = true; econ2Pintar(); return; }
   const tr = t.closest('[data-e2-tr]'); if(tr){ const p = tr.dataset.e2Tr + 'T'; _e2per = _e2per === p ? 'año' : p; econ2Pintar(); return; }
 }, true);
 // V7.81 DIRECCIÓN (Daniel 04/10/2026: «una sección nueva en la web»): por ahora enseña el diagnóstico guardado en Sistema (tipo=direccion,
@@ -12158,6 +12160,15 @@ function enlazarTarjetasGasto(cont){
 const COMB_TIPOS = [{tipo: 'diesel', etiqueta: 'Diésel', color: '#D8560F'}, {tipo: 'gasoleo_b', etiqueta: 'Gasóleo B', color: '#3B6FA0'}, {tipo: 'gasolina', etiqueta: 'Gasolina', color: '#3C6E47'}];
 const COMB_SUBTIPOS = {comida_bebida: 'Comida y bebida', taller_consumibles: 'Taller y consumibles', varios: 'Otros'};
 const MESES_CORTO_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'];
+// Revisor 02/01/2027: el 2 de enero Gastos › Resumen salía todo a 0,00 € («Trim.» y «Mes» eran ya de 2027, sin gastos todavía): mientras el periodo en curso no tenga ningún gasto, se enseña el anterior y la cifra dice de qué periodo es
+function gproHoyRef(per){
+  const hoy = new Date();
+  if(!['mes', 'trim', 'anio'].includes(per)) return hoy;
+  try{ const todos = gastosProDocs(); if(filtrarDocsPeriodoComb(todos, per, hoy).length) return hoy;
+    const ant = per === 'mes' ? new Date(hoy.getFullYear(), hoy.getMonth(), 0) : per === 'trim' ? new Date(hoy.getFullYear(), Math.floor(hoy.getMonth() / 3) * 3, 0) : new Date(hoy.getFullYear(), 0, 0);
+    return filtrarDocsPeriodoComb(todos, per, ant).length ? ant : hoy; }catch(e){ return hoy; }
+}
+function gproPeriodoTxt(per, ref){ const a = String(ref.getFullYear()).slice(2); return per === 'mes' ? 'Gasto de ' + String(ref.getMonth() + 1).padStart(2, '0') + '/' + a : per === 'trim' ? 'Gasto del ' + (Math.floor(ref.getMonth() / 3) + 1) + 'T ' + a : per === 'anio' ? 'Gasto de ' + ref.getFullYear() : per === '12m' ? 'Gasto de 12 meses' : 'Gasto total'; }
 function filtrarDocsPeriodoComb(docs, per, hoy){
   hoy = hoy || new Date();
   return docs.filter(d => {
@@ -12273,7 +12284,7 @@ function renderGastosProControl(){
   if(!vistaEl) return;
   const $ = id => document.getElementById(id);
   const per = vistaEl.querySelector('.filters:first-child .chip-filter.active')?.dataset.per || 'trim';
-  const docs = filtrarDocsPeriodoComb(gastosProDocs(), per, new Date());
+  const docs = filtrarDocsPeriodoComb(gastosProDocs(), per, gproHoyRef(per));
   const lineas = lineasControlGasto(docs);
   let total = lineas.reduce((s, l) => s + l.imp, 0);
   const sinDet = lineas.filter(l => l.sinDetalle).reduce((s, l) => s + l.imp, 0);
@@ -12306,10 +12317,10 @@ function renderGastosProControl(){
   const porG = {}; lineas.forEach(l => { const g = grupoL(l); (porG[g] = porG[g] || []).push(l); });
   const catsDe = g => { const gs = agruparControl(porG[g] || [], 'categoria'); const gP = gs.find(x => x.nombre === 'Personal'); if(g === 'personal' && window._gpTot != null){ if(gP) gP.imp = window._gpTot; else gs.push({nombre: 'Personal', imp: window._gpTot, subs: new Map()}); gs.sort((a, b) => b.imp - a.imp); } return gs; };
   if(window._gpTot != null && !porG.personal) porG.personal = [];
-  const GN = {flota: 'Máquinas y vehículos', personal: 'Personal y autónomos', estructura: 'Estructura', obra: 'Directo de obra', socios: 'Fuera: retiradas y gastos de socios', ajeno: 'Fuera: no es de la empresa', fuera: 'Fuera: Hacienda y compra de vehículos', sin: 'Sin clasificar'};
+  const GN = {flota: 'Máquinas y vehículos', personal: 'Personal y autónomos', estructura: 'Estructura', obra: 'Directo de obra', socios: 'Fuera: de los socios', ajeno: 'Fuera: no es de la empresa', fuera: 'Fuera: Hacienda y vehículos', sin: 'Sin clasificar'};
   const tot = {}; Object.keys(GN).forEach(g => { tot[g] = catsDe(g).reduce((s2, x) => s2 + x.imp, 0); });
   const expl = ['flota', 'personal', 'estructura', 'obra'].reduce((s2, g) => s2 + tot[g], 0);
-  const hoyC = new Date(), fechasD = docs.map(d => String(d.dateRaw || '').slice(0, 7)).filter(Boolean).sort();
+  const hoyC = gproHoyRef(per), fechasD = docs.map(d => String(d.dateRaw || '').slice(0, 7)).filter(Boolean).sort();
   const mesesPer = per === 'mes' ? 1 : per === 'trim' ? hoyC.getMonth() % 3 + 1 : per === 'anio' ? hoyC.getMonth() + 1 : per === '12m' ? 12 : (fechasD.length ? (hoyC.getFullYear() - +fechasD[0].slice(0, 4)) * 12 + hoyC.getMonth() - (+fechasD[0].slice(5, 7) - 1) + 1 : 12);
   const D = CO && CO.D, amort = D && D.amortTot ? D.amortTot * mesesPer / 12 : null;
   const barra = (v, t) => `<div style="height:5px;background:var(--concrete);border-radius:3px;margin-top:6px;"><div style="height:5px;width:${Math.max(2, pc(v, t))}%;background:var(--orange);border-radius:3px;"></div></div>`;
@@ -12321,7 +12332,7 @@ function renderGastosProControl(){
   gproAgruparLeer(); document.getElementById('gpro-agrupar-btn')?.classList.toggle('doc-cli-on', _gproAgrup);
   let hC = _gproAgrup ? ['flota', 'personal', 'estructura', 'obra'].filter(g => tot[g]).map(g => bloque(g, expl)).join('') : pintarGrupos(['flota', 'personal', 'estructura', 'obra'].filter(g => tot[g]).flatMap(g => catsDe(g)).reduce((a, x) => { const y = a.find(z => z.nombre === x.nombre); if(y){ y.imp += x.imp; x.subs.forEach((v, k) => y.subs.set(k, (y.subs.get(k) || 0) + v)); } else a.push({nombre: x.nombre, imp: x.imp, subs: new Map(x.subs)}); return a; }, []).sort((a, b) => b.imp - a.imp), true);
   hC += totLin('Coste de explotación', expl);
-  hC += totLin('Amortización', amort != null ? amort : 0, D ? nPre + ' de ' + nMaq + ' máquinas con precio · la parte de ' + mesesPer + (mesesPer === 1 ? ' mes' : ' meses') : 'Calculando…');
+  hC += totLin('Amortización', amort != null ? amort : 0, D ? nPre + ' de ' + nMaq + ' máquinas · ' + mesesPer + (mesesPer === 1 ? ' mes' : ' meses') : 'Calculando…');
   hC += totLin('Coste total', expl + (amort || 0));
   hC += ['socios', 'ajeno', 'fuera', 'sin'].filter(g => tot[g]).map(g => bloque(g, 0)).join('');
   lst.innerHTML = lineas.length || window._gpTot != null ? hC : '<div class="empty" style="padding:16px;">Sin gastos en este periodo.</div>';
@@ -12614,7 +12625,7 @@ async function gpBancoCargar(){   // retiradas y pagos personales del banco desd
   try{ let d2 = 0; while(true){ const {data, error} = await sb.from('movimientos_banco').select('id, fecha, importe, nota, categoria, concepto').lt('importe', 0).gte('fecha', '2026-07-01').in('categoria', ['efectivo', 'tarjeta_otros']).range(d2, d2 + 999); if(error || !data || !data.length) break;
     data.forEach(m => { const r = gpBancoRegla(m); if(r) out.push({id: 'banco:' + m.id, dateRaw: m.fecha, importe: -Number(m.importe), persona: r.persona, concepto: m.categoria === 'efectivo' ? (r.persona ? 'Nómina de ' + r.persona + ' (retirada)' : 'Retirada de efectivo') : String(m.nota || '').replace(/^PERSONAL,?\s*(NO DEDUCIBLE:?)?\s*/i, '').replace(/\s*\(dicho por[^)]*\)?.*$/i, '') || m.concepto, banco: true}); });
     if(data.length < 1000) break; d2 += 1000; } }catch(e){ console.error('Gasto de personal: banco', e); }
-  _gpBanco = out; _gpBancoCargando = null; _finB(); try{ const per = document.querySelector('#gpro-resumen .filters:first-child .chip-filter.active')?.dataset.per || 'trim'; renderGastoPersonal(per, new Date()); }catch(e){}
+  _gpBanco = out; _gpBancoCargando = null; _finB(); try{ const per = document.querySelector('#gpro-resumen .filters:first-child .chip-filter.active')?.dataset.per || 'trim'; renderGastoPersonal(per, gproHoyRef(per)); }catch(e){}
 }
 // ===== V11.68 (Daniel 14/10/2026): coste de personal de cada uno: pagado, días, horas, €/hora, al mes, bruto, neto y coste =====
 // Horas de cada día: las líneas con fecha de los documentos (Ren. obras). Dani: 100 € por día; si el pago no dice los días, son los días ANTERIORES al pago
@@ -12623,7 +12634,7 @@ let _gpHoras = null, _gpHorasCargando = false;
 async function gpHorasCargar(){
   if(_gpHoras || _gpHorasCargando || !window.RENT) return; _gpHorasCargando = true;
   try{ const P = await RENT.cargar(false), m = {}; (RENT.efectivos(P).lista || []).forEach(d => (Array.isArray(d.conceptos) ? d.conceptos : []).forEach(c => { const f = String(c.fecha || '').slice(0, 10), h = Number(c.horas != null ? c.horas : (c.unidad === 'h' ? c.cantidad : 0)) || 0; if(/^\d{4}-\d{2}-\d{2}$/.test(f) && h > 0) m[f] = (m[f] || 0) + h; })); _gpHoras = m; }catch(e){ console.error('Gasto de personal: horas', e); _gpHoras = {}; }
-  _gpHorasCargando = false; try{ const per = document.querySelector('#gpro-resumen .filters:first-child .chip-filter.active')?.dataset.per || 'trim'; renderGastoPersonal(per, new Date()); }catch(e){}
+  _gpHorasCargando = false; try{ const per = document.querySelector('#gpro-resumen .filters:first-child .chip-filter.active')?.dataset.per || 'trim'; renderGastoPersonal(per, gproHoyRef(per)); }catch(e){}
 }
 function gpDiasPago(d, previo){   // días que paga un jornal de Dani y horas de cada uno
   const H = _gpHoras || {}, t = String(d.concepto || ''), f = String(d.dateRaw || '').slice(0, 10), imp = Number(d.importe || 0);
@@ -12691,12 +12702,13 @@ function renderGastoPersonal(per, hoy){
   const todos = {daniH: 0, daniDia: {}}; try{ const dl = (g['Dani'] || []); if(_gpHoras && dl.length){ let prev = null; dl.slice().sort((a, b) => String(a.d.dateRaw).localeCompare(String(b.d.dateRaw))).forEach(x => { const ds = gpDiasPago(x.d, prev); if(ds.length){ todos.daniH += ds.reduce((s, y) => s + y.h, 0); ds.forEach(y => { todos.daniDia[y.f] = (todos.daniDia[y.f] || 0) + y.h; }); prev = String(x.d.dateRaw).slice(0, 10); } }); } }catch(e){}
   el.innerHTML = filas.length ? filas.map(([p, l, v]) => { const ab = _gpPersAbierta === p;
     return `<div class="gp-pers${ab ? ' abierta' : ''}" data-gp-pers="${escHtml(p)}"><div class="gp-pers-c"><span>${escHtml(p)}<small>${l.length} ${l.length === 1 ? 'pago' : 'pagos'}</small></span><b>${euro(v)}</b></div>${ab ? `<div class="gp-pers-l">${gpResumenPersona(p, l, per, hoy || new Date(), todos)}<div class="gp-pers-f" style="font-weight:800;"><span>Pagos</span></div>${l.sort((a, b) => String(b.d.dateRaw).localeCompare(String(a.d.dateRaw))).map(x => `<div class="gp-pers-f"${x.d.banco ? '' : ` data-gp-doc="${x.d.id}"`}><span>${fF(x.d)} · ${escHtml(limpio(x.d.concepto || x.d.categoria))}${x.mitad != null ? `<small>Mitad de ${euro(x.mitad)}</small>` : ''}</span><b>${euro(x.v)}</b></div>`).join('')}</div>` : ''}</div>`; }).join('') : '<div class="empty" style="padding:10px;">En este periodo no hay pagos a personas.</div>';
-  if(!el.dataset.listo){ el.dataset.listo = '1'; el.addEventListener('click', ev => { const f = ev.target.closest('[data-gp-doc]'); if(f){ try{ if(typeof openDocumentViewer === 'function') openDocumentViewer(f.dataset.gpDoc); }catch(e){} return; } const p = ev.target.closest('[data-gp-pers]'); if(!p || ev.target.closest('.gp-pers-l')) return; _gpPersAbierta = _gpPersAbierta === p.dataset.gpPers ? null : p.dataset.gpPers; const per2 = document.querySelector('#gpro-resumen .filters:first-child .chip-filter.active')?.dataset.per || 'trim'; renderGastoPersonal(per2, new Date()); }); }
+  if(!el.dataset.listo){ el.dataset.listo = '1'; el.addEventListener('click', ev => { const f = ev.target.closest('[data-gp-doc]'); if(f){ try{ if(typeof openDocumentViewer === 'function') openDocumentViewer(f.dataset.gpDoc); }catch(e){} return; } const p = ev.target.closest('[data-gp-pers]'); if(!p || ev.target.closest('.gp-pers-l')) return; _gpPersAbierta = _gpPersAbierta === p.dataset.gpPers ? null : p.dataset.gpPers; const per2 = document.querySelector('#gpro-resumen .filters:first-child .chip-filter.active')?.dataset.per || 'trim'; renderGastoPersonal(per2, gproHoyRef(per2)); }); }
 }
 function renderGastosProResumen(){
   const per = document.querySelector('#gpro-resumen .filters:first-child .chip-filter.active')?.dataset.per || 'trim';
-  const hoy = new Date();
+  const hoy = gproHoyRef(per);
   const docs = filtrarDocsPeriodoComb(gastosProDocs(), per, hoy);
+  { const l = document.getElementById('gpro-kpi-total')?.previousElementSibling; if(l) l.textContent = gproPeriodoTxt(per, hoy); }
   const euro = n => Number(n||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
   const total = docs.reduce((s,d)=>s+(d.importe||d.total||0),0);
   const oficial = docs.filter(d=>(d.contabilidad||'oficial')==='oficial').reduce((s,d)=>s+(d.importe||d.total||0),0);
@@ -12818,6 +12830,8 @@ function renderGastosProLista(){
   const _t = new Map(), tms = d => { let v = _t.get(d); if(v === undefined){ v = +new Date(d.dateRaw||0); _t.set(d, v); } return v; };   // la fecha de cada gasto se calcula una vez, no en cada comparación del orden
   const todos = GPF.cont === 'no_incluido' ? gastosTodosDocs().filter(d => !gastoCuentaControl(d)) : gastosProDocs();
   const anios = [...new Set(gastosTodosDocs().map(d => d.dateRaw ? String(new Date(d.dateRaw).getFullYear()) : null).filter(Boolean))].sort().reverse();
+  // Revisor 02/01/2027: el año por defecto es el de hoy; si aún no tiene ningún gasto (primeros días de enero), se pasa al último año con gastos (la lista decía «Todavía no hay gastos registrados» y ningún año salía marcado)
+  { const hoyA = String(new Date().getFullYear()); if(anios.length && !anios.includes(hoyA) && GPF.anio.size === 1 && GPF.anio.has(hoyA)){ GPF.anio = new Set([anios[0]]); _gpAnios = ''; } }
   if(anios.join() !== _gpAnios){ _gpAnios = anios.join(); gproPintarChips(anios); try{ if(typeof PLEG2 !== 'undefined' && PLEG2.gpro) pleg2Render('gpro'); }catch(e){} }
   let docs = todos.slice();
   const nombres = mapaClientes();
@@ -24961,7 +24975,7 @@ function renderExpedientesTabla(){
   const archivosHtml = e => `<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">${originalHtml(e)}${adjuntosHtml(e)}</div>`;
   const botonTrabajo = e => e.estado==='adjudicado' ? `<button class="btn primary" style="padding:4px 10px;font-size:11px;" onclick="event.stopPropagation();crearDocumentoDesdeExpediente('${e.id}')">Crear trabajo</button>` : '';
   document.getElementById('expedientes-tbl').innerHTML = rows.map(e=>`
-    <tr><td class="mono">${escHtml(e.titulo||'Sin título')}</td><td>Ayuntamiento de Fuente Obejuna</td><td>${escHtml(e.descripcion||'—')}</td><td class="num">${escHtml(e.fecha||'—')}</td><td class="num">—</td>
+    <tr><td class="mono">${escHtml(e.titulo||'Sin título')}</td><td>Ayuntamiento de Fuente Obejuna</td><td>${escHtml(fechasCortas(e.descripcion||'—'))}</td><td class="num">${escHtml(e.fecha||'—')}</td><td class="num">—</td>
     <td>${pill(e.estado)}</td>
     <td>${archivosHtml(e)}</td>
     <td>${botonTrabajo(e)}</td></tr>
@@ -24987,7 +25001,7 @@ function renderExpedientesTabla(){
       <div class="exp-top">${estado}<span class="exp-bts">${!fin && listaArch(e).length ? `<button type="button" class="exp-arch-b" onclick="event.stopPropagation();visorAbrirLista(window._expArch['${e.id}'], 0)" title="Archivos" aria-label="Archivos">${ICO_CLIP} ${listaArch(e).length}</button>` : ''}${fin && !fin.cargadoAparte ? `<button type="button" class="fc-mas-btn" onclick="event.stopPropagation();imprimirDocumento('${fin.id}')" title="Imprimir" aria-label="Imprimir">${ICO_PRINT}</button>` : ''}${fin && urlA ? `<button type="button" class="fc-mas-btn" onclick="event.stopPropagation();abrirVisorDesdeUrl('${escHtml(urlA)}')" title="Archivo" aria-label="Archivo">${ICO_CLIP}</button>` : ''}</span></div>
       <div class="exp-titulo">${escHtml(tit)}</div>
       <div class="exp-sub">${escHtml(fin && fin.client ? fin.client : 'Ayuntamiento de Fuente Obejuna')}${fecha ? ' · ' + fecha : ''}</div>
-      ${e.descripcion ? `<div class="exp-desc">${escHtml(e.descripcion)}</div>` : ''}
+      ${e.descripcion ? `<div class="exp-desc">${escHtml(fechasCortas(e.descripcion))}</div>` : ''}
       ${e.adjuntos && e.adjuntos.length ? `<div class="fc-extra">${adjuntosHtml(e)}</div>` : ''}
       ${(() => { const fs = typeof documentosRealesById !== 'undefined' ? Object.values(documentosRealesById).filter(d => d.expediente_id === e.id && d.id !== e.fase_activa_id).sort((a, b) => String(a.dateRaw||'').localeCompare(String(b.dateRaw||''))) : [];
         return fs.length ? `<div class="exp-docs"><span class="ie-hist-t">Documentos</span>${fs.map(d => `<button type="button" class="ie-hist-p" onclick="event.stopPropagation();openDocumentViewer('${d.id}')">${escHtml(String(tipoDocEtiqueta(d.type||'')).replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ''))} ${escHtml(d.numero || d.num || '')} · ${escHtml(formatFechaCorta(d.dateRaw))}</button>`).join('')}</div>` : ''; })()}

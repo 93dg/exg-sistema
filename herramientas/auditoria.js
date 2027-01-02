@@ -158,6 +158,10 @@
   // 15) (revisor 30/12: V16.29 dejó «último 04 dic 2026», «Antes del 03 feb 2027», «12 dic» en Tareas): ninguna fecha con el nombre del mes abreviado
   { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd; while ((nd = tw.nextNode())) { const e = nd.parentElement; if (!e || !e.offsetParent || e.closest('script,style,#busq-ov,.rec-desc,.rec-nota,.rec-notas,.gp-nota,[contenteditable=true],.visor-doc,.calendar-day-head,.c2-nav')) continue;
       const m = /\b\d{1,2}\.? (ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\.?(?![a-záéíóú])/i.exec(nd.nodeValue || ''); if (!m) continue; const t = 'Fecha con el nombre del mes: ' + (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 70); if (!vistos.has(t)) { vistos.add(t); out.push(['fecha_formato', t]); } } }
+  // 16) (revisor 02/01/2027: el 2 de enero Gastos › Resumen y Economía abrían en el periodo nuevo, todo a 0 €): un recuadro con 3 o más importes y todos a 0 € es un periodo vacío o datos sin cargar
+  { const g = new Map(); document.querySelectorAll('div, span, b, td').forEach(e => { if (!e.offsetParent || e.children.length || e.closest('#busq-ov,.nav,.bottom-nav')) return; const t = (e.innerText || '').trim(); if (!/^[+−-]?\s?[\d.]+(,\d\d)? ?€$/.test(t)) return;
+      const c = e.closest('.kpi-strip,.e2-card,[class*="card"],.panel,section') || document.body; const v = g.get(c) || g.set(c, [0, 0]).get(c); v[0]++; if (/^[+−-]?\s?0(,00)? ?€$/.test(t)) v[1]++; });
+    g.forEach(([n, z], c) => { if (n >= 3 && z === n) { const k = 'Todos los importes a 0 €: ' + (c.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (!vistos.has(k)) { vistos.add(k); out.push(['ceros', k]); } } }); }
   _cerr.forEach(d => d.open = false);
   _sinCss.remove();
   _plegados.forEach(d => d.open = false);
